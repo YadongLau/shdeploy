@@ -56,7 +56,7 @@ SHDeploy深度学习高性能部署工具库是一个专为深度学习模型推
 
 实现框架
 
-![image](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/a/pgL5PGm0MFJmDqLB/65127cb2b8d14b849117b3fb0b58b5613394.png)
+![image](assets/img/1.png)
 
 开发架构
 
