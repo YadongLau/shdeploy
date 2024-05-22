@@ -1,93 +1,242 @@
 # SHDeploy
 
+# SHDeploy深度学习高性能部署工具库
+
+**概述**
+
+SHDeploy深度学习高性能部署工具库是一个专为深度学习模型推理速度优化而设计的集成库，它结合了业界领先的TensorRT，OpenVINO，RKNN，TVM，ONNXRuntime，以实现在Nvidia、Intel、瑞芯微等硬件平台上的高效模型部署和推理。
+
+**集成组件详述**
+
+#### HPOP(自研):
+
+*   **简介**：HPOP(High Performance OPerator)高性能算子，利用各种硬件的高性能开发工具和指令集进编写高性能算子，优化深度学习模型推理pipeline的性能，以获得最佳的性能表现。
+
+*   **使用场景**：某些场景下，标准的深度学习框架提供的算子可能无法满足需求，需要自行设计和实现一些定制的高性能算子。在模型中存在一些计算密集型的部分，无法通过现有的框架或库进行有效优化，此时自行研发高性能算子可以提供更好的性能。
+
+#### TensorRT
+
+*   **简介**：TensorRT是一个专为Nvidia GPU设计的推理框架，能够将训练好的模型转换为TensorRT格式，并通过其推理引擎加速模型在Nvidia GPU上的运行。
+
+*   **使用场景**：适用于需要在Nvidia GPU平台上提高模型推理速度的场景。
+
+#### OpenVINO
+
+*   **简介**：OpenVINO是Intel提供的深度学习模型优化和推理工具套件，专为Intel硬件平台优化，能够提高模型在Intel平台上的推理速度。
+
+*   **使用场景**：适用于需要在Intel硬件平台上提高模型推理速度的场景。
+
+#### RKNN
+
+*   **简介**：RKNN是瑞芯微Rockchip提供的深度学习模型优化和推理工具套件，专为瑞芯微硬件平台优化，能够提高模型在瑞芯微l平台上的推理速度。
+
+*   **使用场景**：适用于需要在瑞芯微硬件平台上提高模型推理速度的场景。
+
+#### TVM
+
+*   **简介**：TVM 是一个开源的深度学习编译器，用于将深度学习模型部署到各种硬件后端。它旨在为在不同硬件平台上高效部署深度学习模型提供统一的基础架构。TVM 支持广泛的硬件加速器，包括 CPU、GPU 和专用加速器如 FPGA 和 TPU。
+
+*   **使用场景**：TVM 支持在各种硬件平台上部署，包括 x86 CPU、NVIDIA GPU、ARM CPU 和自定义的硬件加速器。
+
+#### ONNXRuntime
+
+*   **简介**：ONNXRuntime是一个高性能的推理引擎，专门用于在各种硬件平台上执行深度学习模型的推理。它是基于ONNX（Open Neural Network Exchange）规范构建的，可以轻松地在不同的深度学习框架之间转换模型，并在不同的硬件加速器上进行推理。
+
+*   **使用场景**：需要快速部署，对于性能没有要求，ONNXRuntime支持在各种硬件平台上进行部署，包括CPU、GPU和专用加速器等。
+
+#### 原理与架构
+
+*   **编译推理框架**：以上框架广义上可以均称为深度学习编译器，采用编译推理框架，包含前端、中端优化以及编译后端。
+
+*   **前端**：负责模型的输入处理和初步转换，将模型转换为计算图表示。
+
+*   **中端优化**：进行图优化、算子融合、量化、剪枝等操作，以提高模型的推理效率。
+
+*   **后端**：将优化后的模型映射到具体的硬件上，生成可在目标硬件上运行的高效代码。
+
+实现框架
+
+![image](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/a/pgL5PGm0MFJmDqLB/65127cb2b8d14b849117b3fb0b58b5613394.png)
+
+开发架构
+
+    SHDeploy/ # 项目的根目录
+    │   
+    ├── SHDeploy/
+    │   ├── include
+    │   │   └── common
+    │   │   └── trt #tensorRT
+    │   │   └── ov  #openVINO
+    │   │   └── ort #ONNXruntime
+    │   │   └── tvm # TVM
+    │   │   └── rknn # RKNN
+    │   │   └── shdeploy_Infer_impl.h
+    │   │   └── shdeploy_Infer.h
+    │   └── src
+    ├── Benchmark/  # benchmark
+    ├── Docs/  # 存放项目文档
+    ├── c_sharp/ # c_sharp 接口
+    ├── python/ # python 接口
+    ├── README.md 
+    └── .gitignore
+
+**设计模型：**
+
+1.  **PIMPL模式：**
+
+**用途：**
+
+1.  **封装实现细节：** 在深度学习模型部署工具库中，PIMPL模式用于封装与不同硬件平台（如Nvidia、Intel、瑞芯微）相关的复杂实现细节，使得高层接口保持简洁和稳定。
+
+2.  **减少编译依赖：** 由于深度学习库通常包含大量的模板代码和复杂的依赖关系，PIMPL模式可以减少编译时的依赖，提高编译速度。
+
+3.  **提高接口稳定性：** 在深度学习领域，API的变化可能会非常频繁，PIMPL模式可以保护用户接口的稳定性，即使底层实现发生变化。
+
+**原因：**
+
+*   **抽象：** 提供一个抽象层，允许库的使用者不必关心底层实现。
+
+*   **性能：** 避免不必要的编译，特别是当底层实现改变时，用户代码不需要重新编译。
+
+*   **可维护性：** 将实现细节与接口分离，使得维护和更新底层代码更加容易。
+
+1.  **工厂注册模式**
+
+**用途：**
+
+1.  **动态创建对象：** 工厂注册模式允许SHDeploy在运行时动态创建与不同硬件平台相关的推理引擎对象，而不需要在编译时确定。
+
+2.  **扩展性：** 允许在不修改现有代码的情况下添加对新硬件平台的支持。
+
+3.  **解耦：** 用户代码与具体的推理引擎实现解耦，用户只需要通过工厂接口来获取所需的推理引擎实例。
+
+**原因：**
+
+*   **灵活性：** 工厂注册模式提供了一种灵活的方式来创建对象，而不需要知道具体的类名。
+
+*   **注册机制：** 通过注册机制，可以在运行时添加新的推理引擎实现，而不需要修改核心代码。
+
+*   **单一职责原则：** 工厂类负责创建对象，而具体的推理引擎类负责其业务逻辑，符合单一职责原则。
+
+1.  **策略模式（Strategy）**：
+
+**用途：**定义一系列算法，由统一的接口调用，硬件平台的变化不会影响接口的使用，保持接口透明性
+
+**原因：**SHDeploy可能包含多种硬件的模型优化或部署策略，策略模式允许用户在运行时选择和切换不同的策略
+
+    #ifndef SHDEPLOY_INFER_H
+    #define SHDEPLOY_INFER_H
+    #include <memory>
+    #include "SHDeploy/common/common.h"
+    
+    // PIMPL 实现
+    namespace SHDeploy {
+    class SHDeploy_DECL pxDeployInfer {
+     public:
+      SHDeployInfer(const std::string& modelName);
+      ~SHDeployInfer();
+      bool Setup(const PredictorParam& predictor_param);
+      bool Process(const PredictorInput predictor_input);
+      bool Process(const FramesInput predictor_input);
+      bool Process(const BatchPredictorInput bacth_predictor_input);
+      bool GetRes(ClsPredictorOutput& cls_predictor_output);
+      bool GetRes(SegPredictorOutput& seg_predictor_output);
+      bool GetRes(DetPredictorOutput& det_predictor_output);
+      bool GetRes(InsDetPredictiorOutput& ins_det_predictor_output);
+     private:
+      class SHDeployInferImpl_;
+      std::unique_ptr<SHDeployInferImpl_> pxDeployInfer_impl_;
+    };
+    
+    }  // namespace SHDeploy
+    #endif  // SHDeploy_INFER_H
+    
+    #include "shdeploy_Infer.h"
+    #ifdef ENABLE_OPENVINO
+    #include "pxDeploy/ov/openvino_backend.h"
+    #endif
+    #ifdef ENABLE_TENOSRRT
+    #include "SHDeploy/trt/trt_backend.h"
+    #endif
 
 
-## Getting started
+​    
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+    namespace SHDeploy {
+    // PIMPL 实现
+    class SHDeployInfer::SHDeployInferImpl_ {
+     public:
+      // 简单的策略模式
+      SHDeployInferImpl_(const std::string &model_name) {
+        if (model_name.find("trt_") != std::string::npos) {
+    #ifdef ENABLE_TENOSRRT
+          impl_ = std::make_unique<TrtBackend>(model_name);
+    #else
+          std::cout << "tensorrt is not supported" << std::endl;
+    #endif
+        } else if (model_name.find("ov_") != std::string::npos) {
+    #ifdef ENABLE_OPENVINO
+          impl_ = std::make_unique<OpenVINOBackend>(model_name);
+    #else
+          std::cout << "openvino is not supported" << std::endl;
+    #endif
+        }
+      };
+      ~SHDeployInferImpl_()=default;
+      std::unique_ptr<SHDeployInferrImpl> impl_;
+    
+    };
+    
+    // 工厂模式 注册
+    class TrtModelFactory {
+     public:
+      static TrtModelFactory* GetInstance() {
+        static TrtModelFactory instance;
+        return &instance;
+      }
+      int RegisterTrtModel(std::string name,
+                           std::function<TrtBackendImpl*()> func) {
+        std::cout << "REGISTER : " << name << std::endl;
+        m_models_[name] = func;
+        return 0;
+      }
+      TrtBackendImpl* CreateTrtModel(std::string name) {
+        if (m_models_.find(name) != m_models_.end()) {
+          auto func = m_models_[name];
+          if (func) {
+            return func();
+          }
+        }
+        return NULL;
+      }
+    
+     private:
+      TrtModelFactory() = default;
+      TrtModelFactory(const TrtModelFactory&) = delete;
+      TrtModelFactory(TrtModelFactory&&) = delete;
+      std::unordered_map<std::string, std::function<TrtBackendImpl*()>> m_models_;
+    };
+    #define REGISTER_TRTMODEL(NAME, CLASS)                             \
+      TrtBackendImpl* Create##CLASS##Product() { return new CLASS(); } \
+      int CLASS##TrtModelRegistered =                                  \
+          (TrtModelFactory::GetInstance())                             \
+              ->RegisterTrtModel(NAME, Create##CLASS##Product)
+    } 
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+C++ 接口与调用示例
 
-## Add your files
+TODO:
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+1.  Image Convertor
 
-```
-cd existing_repo
-git remote add origin http://gitlab.shinevai.com/aideploy/shdeploy.git
-git branch -M main
-git push -uf origin main
-```
+2.  Log
 
-## Integrate with your tools
+C# 接口与调用示例
 
-- [ ] [Set up project integrations](http://gitlab.shinevai.com/aideploy/shdeploy/-/settings/integrations)
+TODO：
 
-## Collaborate with your team
+1.  Image Convertor
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+2.  Log
 
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+3.  CLR
