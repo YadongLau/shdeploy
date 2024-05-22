@@ -1,0 +1,78 @@
+#ifndef CLR_COMMON_H
+#define CLR_COMMON_H
+#include <iostream>
+#include <stdio.h>
+#include <stdlib.h>
+#include <windows.h>
+
+#using < system.drawing.dll>
+public
+enum class ErrorInfo {
+  SUCCESS,
+  FAILED_INPUT_FILE,
+  FAILED_UNSUPPORT_MODEL,
+  FAILED_UNSUPPORT_HARDWARE,
+  FAILED_LOAD_MODEL,
+  FAILED_DATA_NULL,
+  FAILED_DATA_FORMAT,
+  FAILED_MODEL_INFER,
+  FAILED_OTHER
+};
+
+// 配置参数
+public
+ref struct PredictorConfig {
+  System::Collections::Generic::List<System::String ^> ^ model_paths;
+  System::Collections::Generic::List<System::String ^> ^ config_paths;
+  PredictorConfig() {
+    model_paths = gcnew System::Collections::Generic::List<System::String ^>;
+    config_paths = gcnew System::Collections::Generic::List<System::String ^>;
+  }
+};
+
+// 分类输出
+public
+ref struct ClsPredictorOutput {
+  int id;
+  float score;
+};
+
+public
+ref struct DetInstance {
+  int id;
+  int x;
+  int y;
+  int w;
+  int h;
+  float score;
+};
+
+// 目标检测检测输出
+public
+ref struct DetPredictorOutput {
+  System::Collections::Generic::List<DetInstance ^> ^ instances;
+};
+
+// 分割输出
+public
+ref struct SegPredictorOutput {
+  System::Drawing::Bitmap ^ mask;
+};
+
+public
+ref struct InsSegInstance {
+  int id;
+  int x;
+  int y;
+  int w;
+  int h;
+  System::Drawing::Bitmap ^ mask;
+};
+
+// 实例分割
+public
+ref struct InsSegPredictorOutput {
+  System::Collections::Generic::List<InsSegInstance ^> ^ instances;
+};
+
+#endif // CLR_COMMON_H
