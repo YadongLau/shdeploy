@@ -1,9 +1,11 @@
 #ifndef CLR_COMMON_H
 #define CLR_COMMON_H
-#include <iostream>
 #include <stdio.h>
 #include <stdlib.h>
 #include <windows.h>
+
+#include <iostream>
+
 
 #using < system.drawing.dll>
 public
@@ -75,4 +77,4 @@ ref struct InsSegPredictorOutput {
   System::Collections::Generic::List<InsSegInstance ^> ^ instances;
 };
 
-#endif // CLR_COMMON_H
+#endif  // CLR_COMMON_H

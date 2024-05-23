@@ -1,0 +1,35 @@
+// the configured options and settings for pxdeploy
+#ifndef SDP_CONFIG_H
+#define SDP_CONFIG_H
+
+#define SHDEPLOY_VERSION_MAJOR @SHDEPLOY_VERSION_MAJOR@
+#define SHDEPLOY_VERSION_MINOR @SHDEPLOY_VERSION_MINOR@
+
+#ifndef ENABLE_LIB
+#cmakedefine ENABLE_LIB
+#endif
+
+#ifndef ENABLE_LIB
+#cmakedefine ENABLE_LIB
+#endif
+#ifndef ENABLE_GPU
+#cmakedefine ENABLE_GPU
+#endif
+#ifndef ENABLE_ORT
+#cmakedefine ENABLE_ORT
+#endif
+#ifndef ENABLE_TENOSRRT
+#cmakedefine ENABLE_TENOSRRT
+#endif
+#ifndef ENABLE_OPENVINO
+#cmakedefine ENABLE_OPENVINO
+#endif
+#ifndef ENABLE_RKNN
+#cmakedefine ENABLE_RKNN
+#endif
+#ifndef ENABLE_EXECUTE_LOG
+#cmakedefine ENABLE_EXECUTE_LOG
+#endif
+#endif
+
+

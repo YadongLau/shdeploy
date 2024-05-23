@@ -4,12 +4,12 @@
 
 public
 ref class SHBasePredictor {
-protected:
+ protected:
   void *predictor_ptr_;
   void *logger;
   bool verbose_;
 
-public:
+ public:
   SHBasePredictor() : predictor_ptr_(nullptr), verbose_(true) {}
   ~SHBasePredictor() { delete predictor_ptr_; }
   virtual ErrorInfo Setup(PredictorConfig config) {
@@ -22,7 +22,7 @@ public:
 
 public
 ref class SHCLSPredictor : public SHBasePredictor {
-public:
+ public:
   ErrorInfo Process(System::Drawing::Bitmap ^ input, ClsPredictorOutput ^ % res,
                     float threshold);
   ErrorInfo Process(byte *input, ClsPredictorOutput ^ % res, float threshold);
@@ -30,7 +30,7 @@ public:
 
 public
 ref class SHDetPredictor : public SHBasePredictor {
-public:
+ public:
   ErrorInfo Process(System::Drawing::Bitmap ^ input,
                     DetPredictorOutput ^ % res);
   ErrorInfo Process(byte *input, DetPredictorOutput ^ % res);
@@ -38,7 +38,7 @@ public:
 
 public
 ref class SHSegPredictor : public SHBasePredictor {
-public:
+ public:
   ErrorInfo Process(System::Drawing::Bitmap ^ input,
                     SegPredictorOutput ^ % res);
   ErrorInfo Process(byte *input, SegPredictorOutput ^ % res);
@@ -46,10 +46,10 @@ public:
 
 public
 ref class SHInsSegPredictor : public SHBasePredictor {
-public:
+ public:
   ErrorInfo Process(System::Drawing::Bitmap ^ input,
                     InsSegPredictorOutput ^ % res);
   ErrorInfo Process(byte *input, InsSegPredictorOutput ^ % res);
 };
 
-#endif // CLR_H
+#endif  // CLR_H
