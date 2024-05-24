@@ -72,15 +72,14 @@ class DeviceHostFree {
 
 #endif
 
-struct SDPTensor {
+class SDPTensor {
+ public:
+  SDPTensor();
+  ~SDPTensor();
+
   void SetData(const std::vector<int64_t> &tensor_shape,
                const DataType &data_type, void *data_buffer,
                const Device &device = Device::CPU, int device_id = -1);
-
-  void SetExternalData(const std::vector<int64_t> &new_shape,
-                       const DataType &data_type, void *data_buffer,
-                       const Device &new_device = Device::CPU,
-                       int new_device_id = -1);
 #ifdef ENABLE_GPU
   void to(const Device &device, bool pinned_memory = true,
           cudaStream_t stream = nullptr);
@@ -97,11 +96,31 @@ struct SDPTensor {
 
   std::vector<int64_t> Shape() const;
 
+  explicit SDPTensor(const std::string &tensor_name);
+
+  explicit SDPTensor(const char *tensor_name);
+
+  SDPTensor(const SDPTensor &other);
+
+  SDPTensor(SDPTensor &&other);
+
+  SDPTensor &operator=(const SDPTensor &other);
+
+  SDPTensor &operator=(SDPTensor &&other);
+
+ private:
+  void SetExternalData(const std::vector<int64_t> &new_shape,
+                       const DataType &data_type, void *data_buffer,
+                       const Device &new_device = Device::CPU,
+                       int new_device_id = -1);
+  void Free();
+  void ReAlloc(size_t nbytes, bool is_pinned_memory);
+  std::string name_ = "";
   std::vector<int64_t> shape_ = {0};
   bool is_pinned_memory_ = false;
   DataType dtype_ = DataType::INT8;
-  void *cpu_data_ptr = nullptr;
-  void *external_data_ptr = nullptr;
+  void *cpu_data_ptr_ = nullptr;
+  void *external_data_ptr_ = nullptr;
   Device device_ = Device::CPU;
   int device_id_ = -1;
   size_t nbytes_allocated_ = 0;
