@@ -1,9 +1,10 @@
-#ifndef SDP_LOG_H
-#define SDP_LOG_H
+#ifndef SHD_LOG_H
+#define SHD_LOG_H
 #include <stdlib.h>
 
 #include <cstdio>
 #include <fstream>
+#include <iostream>
 #include <sstream>
 
 #include "spdlog/sinks/basic_file_sink.h"
@@ -12,7 +13,29 @@
 #include "spdlog/spdlog.h"
 
 namespace SHDeploy {
+#ifndef __REL_FILE__
+#define __REL_FILE__ __FILE__
+#endif
+#define SHDERROR            \
+  LogExecute::GetInstance() \
+      << __REL_FILE__ << "(" << __LINE__ << ")::" << __FUNCTION__ << "\t"
 
+#define SHDWARNING          \
+  LogExecute::GetInstance() \
+      << __REL_FILE__ << "(" << __LINE__ << ")::" << __FUNCTION__ << "\t"
+
+#define SHDINFO             \
+  LogExecute::GetInstance() \
+      << __REL_FILE__ << "(" << __LINE__ << ")::" << __FUNCTION__ << "\t"
+
+#define SHDASSERT(condition, format, ...)                       \
+  if (!(condition)) {                                           \
+    int n = std::snprintf(nullptr, 0, format, ##__VA_ARGS__);   \
+    std::vector<char> buffer(n + 1);                            \
+    std::snprintf(buffer.data(), n + 1, format, ##__VA_ARGS__); \
+    SHDERROR << buffer.data() << std::endl;                     \
+    std::abort();                                               \
+  }
 class LogExecute {
  public:
   static bool enable_info;
@@ -43,13 +66,13 @@ class LogExecute {
   std::string prefix_;
 };
 
-class SDPLogger {
+class SHDLogger {
  public:
-  SDPLogger(const std::string &log_name, const std::string &file_path,
+  SHDLogger(const std::string &log_name, const std::string &file_path,
             int max_file_size = 1048576, int max_files = 10);
-  ~SDPLogger();
-  SDPLogger(SDPLogger &&other) noexcept { logger_ = std::move(other.logger_); }
-  SDPLogger &operator=(const SDPLogger &&other) {
+  ~SHDLogger();
+  SHDLogger(SHDLogger &&other) noexcept { logger_ = std::move(other.logger_); }
+  SHDLogger &operator=(const SHDLogger &&other) {
     this->logger_ = std::move(other.logger_);
     return *this;
   }
@@ -61,4 +84,4 @@ class SDPLogger {
   std::shared_ptr<spdlog::logger> logger_;
 };
 }  // namespace SHDeploy
-#endif  // SDP_LOG_H
+#endif  // SHD_LOG_H

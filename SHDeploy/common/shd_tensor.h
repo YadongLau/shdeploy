@@ -1,5 +1,5 @@
-#ifndef SDP_TENSOR_H
-#define SDP_TENSOR_H
+#ifndef SHD_TENSOR_H
+#define SHD_TENSOR_H
 #include <iostream>
 #include <numeric>
 #include <ostream>
@@ -7,7 +7,6 @@
 #include <string>
 #include <vector>
 
-#include "utils.h"
 #ifdef ENABLE_GPU
 #include <cuda_runtime_api.h>
 #endif
@@ -72,10 +71,10 @@ class DeviceHostFree {
 
 #endif
 
-class SDPTensor {
+class SHDTensor {
  public:
-  SDPTensor();
-  ~SDPTensor();
+  SHDTensor();
+  ~SHDTensor();
 
   void SetData(const std::vector<int64_t> &tensor_shape,
                const DataType &data_type, void *data_buffer,
@@ -96,17 +95,17 @@ class SDPTensor {
 
   std::vector<int64_t> Shape() const;
 
-  explicit SDPTensor(const std::string &tensor_name);
+  explicit SHDTensor(const std::string &tensor_name);
 
-  explicit SDPTensor(const char *tensor_name);
+  explicit SHDTensor(const char *tensor_name);
 
-  SDPTensor(const SDPTensor &other);
+  SHDTensor(const SHDTensor &other);
 
-  SDPTensor(SDPTensor &&other);
+  SHDTensor(SHDTensor &&other);
 
-  SDPTensor &operator=(const SDPTensor &other);
+  SHDTensor &operator=(const SHDTensor &other);
 
-  SDPTensor &operator=(SDPTensor &&other);
+  SHDTensor &operator=(SHDTensor &&other);
 
  private:
   void SetExternalData(const std::vector<int64_t> &new_shape,
@@ -128,4 +127,4 @@ class SDPTensor {
 
 }  // namespace SHDeploy
 
-#endif  // SDP_TENSOR_H
+#endif  // SHD_TENSOR_H

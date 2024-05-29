@@ -1,4 +1,7 @@
 #include "shd_tensor.h"
+
+#include "log.h"
+
 namespace SHDeploy {
 
 std::ostream &operator<<(std::ostream &out, const DataType &dt) {
@@ -22,7 +25,7 @@ std::ostream &operator<<(std::ostream &out, const DataType &dt) {
       out << "DataType::INT64";
       break;
     case DataType::FP16:
-      SDPASSERT(false, "Unexpected data type: %s", Str(DataType::FP16).c_str());
+      SHDASSERT(false, "Unexpected data type: %s", Str(DataType::FP16).c_str());
       // out << "DataType::FP16";
       break;
     case DataType::FP32:
@@ -59,7 +62,7 @@ std::string Str(const DataType &dt) {
       out = "DataType::INT64";
       break;
     case DataType::FP16:
-      SDPASSERT(false, "Unexpected data type: %s", Str(dt).c_str());
+      SHDASSERT(false, "Unexpected data type: %s", Str(dt).c_str());
       // out = "DataType::FP16";
       break;
     case DataType::FP32:
@@ -106,20 +109,20 @@ int32_t DataType2Size(const DataType &dt) {
   } else if (dt == DataType::INT64) {
     return sizeof(int64_t);
   } else if (dt == DataType::FP16) {
-    SDPASSERT(false, "Unexpected data type: %s", Str(dt).c_str());
+    SHDASSERT(false, "Unexpected data type: %s", Str(dt).c_str());
     // return sizeof(float16_t);
   } else if (dt == DataType::FP32) {
     return sizeof(float);
   } else if (dt == DataType::FP64) {
     return sizeof(double);
   } else {
-    SDPASSERT(false, "Unexpected data type: %s", Str(dt).c_str());
+    SHDASSERT(false, "Unexpected data type: %s", Str(dt).c_str());
   }
 }
 
 void HostAllocator::operator()(void **ptr, size_t size) const {
   *ptr = malloc(size);
-  SDPASSERT(*ptr != nullptr, "error : host memory allocated error");
+  SHDASSERT(*ptr != nullptr, "error : host memory allocated error");
 }
 
 void HostFree::operator()(void *ptr) const { free(ptr); }
@@ -127,12 +130,12 @@ void HostFree::operator()(void *ptr) const { free(ptr); }
 #ifdef ENABLE_GPU
 
 void DeviceAllocator::operator()(void **ptr, size_t size) const {
-  SDPASSERT(cudaMalloc(ptr, size) == cudaSuccess,
+  SHDASSERT(cudaMalloc(ptr, size) == cudaSuccess,
             "error : gpu memory allocated");
 }
 
 void DeviceHostAllocator::operator()(void **ptr, size_t size) const {
-  SDPASSERT(cudaMallocHost(ptr, size) == cudaSuccess,
+  SHDASSERT(cudaMallocHost(ptr, size) == cudaSuccess,
             "error : cudahost allocate memory ");
 }
 
@@ -141,17 +144,17 @@ void DeviceFree::operator()(void *ptr) const { cudaFree(ptr); }
 void DeviceHostFree::operator()(void *ptr) const { cudaFreeHost(ptr); }
 #endif
 
-SDPTensor::SDPTensor() {}
+SHDTensor::SHDTensor() {}
 
-SDPTensor::~SDPTensor() {}
+SHDTensor::~SHDTensor() {}
 
-void SDPTensor::SetData(const std::vector<int64_t> &tensor_shape,
+void SHDTensor::SetData(const std::vector<int64_t> &tensor_shape,
                         const DataType &data_type, void *data_buffer,
                         const Device &device, int device_id) {
   SetExternalData(tensor_shape, data_type, data_buffer, device, device_id);
 }
 
-void SDPTensor::SetExternalData(const std::vector<int64_t> &new_shape,
+void SHDTensor::SetExternalData(const std::vector<int64_t> &new_shape,
                                 const DataType &data_type, void *data_buffer,
                                 const Device &new_device, int new_device_id) {
   cpu_data_ptr_ = data_buffer;
@@ -161,7 +164,7 @@ void SDPTensor::SetExternalData(const std::vector<int64_t> &new_shape,
   device_id_ = new_device_id;
 }
 
-void SDPTensor::Free() {
+void SHDTensor::Free() {
   if (external_data_ptr_ != nullptr) {
     if (device_ == Device::GPU) {
 #ifdef ENABLE_GPU
@@ -183,7 +186,7 @@ void SDPTensor::Free() {
   }
 }
 
-void SDPTensor::ReAlloc(size_t nbytes, bool is_pinned_memory) {
+void SHDTensor::ReAlloc(size_t nbytes, bool is_pinned_memory) {
   if (device_ == Device::GPU) {
 #ifdef ENABLE_GPU
     size_t original_nbytes = Nbtyes();
@@ -194,7 +197,7 @@ void SDPTensor::ReAlloc(size_t nbytes, bool is_pinned_memory) {
       DeviceAllocator()(&external_data_ptr_, nbytes);
     }
 #else
-    SDPASSERT(false,
+    SHDASSERT(false,
               "The allocator didn't compile under "
               "-ENABLE_GPU=ON,"
               "so this is an unexpected problem happend.");
@@ -211,7 +214,7 @@ void SDPTensor::ReAlloc(size_t nbytes, bool is_pinned_memory) {
           DeviceHostAllocator()(&cpu_data_ptr_, nbytes);
         }
 #else
-        SDPASSERT(false,
+        SHDASSERT(false,
                   "The allocator didn't compile under "
                   "-DWITH_GPU=ON,"
                   "so this is an unexpected problem happend.");
@@ -226,10 +229,10 @@ void SDPTensor::ReAlloc(size_t nbytes, bool is_pinned_memory) {
 
 #ifdef ENABLE_GPU
 
-void SDPTensor::to(const Device &device, bool pinned_memory,
+void SHDTensor::to(const Device &device, bool pinned_memory,
                    cudaStream_t stream) {
-  SDPASSERT(device_ == Device::GPU, "Only support GPU");
-  SDPASSERT(external_data_ptr_ != nullptr,
+  SHDASSERT(device_ == Device::GPU, "Only support GPU");
+  SHDASSERT(external_data_ptr_ != nullptr,
             "device memory is null, can't transfer to %s", Str(device).c_str())
   if (cpu_data_ptr_ == nullptr) {
     if (!is_pinned_memory_ && pinned_memory) {
@@ -239,19 +242,19 @@ void SDPTensor::to(const Device &device, bool pinned_memory,
       HostAllocator()(&cpu_data_ptr_, Nbtyes());
     }
   }
-  SDPASSERT(cudaMemcpyAsync(cpu_data_ptr_, external_data_ptr_, Nbtyes(),
+  SHDASSERT(cudaMemcpyAsync(cpu_data_ptr_, external_data_ptr_, Nbtyes(),
                             cudaMemcpyDeviceToHost) == cudaSuccess,
             "error cuda memory");
   device_ = device;
 }
 
-void SDPTensor::to(const Device &device, int device_id, cudaStream_t stream) {
-  SDPASSERT(device == Device::GPU, "Only support GPU");
+void SHDTensor::to(const Device &device, int device_id, cudaStream_t stream) {
+  SHDASSERT(device == Device::GPU, "Only support GPU");
   if (device_ != Device::GPU && device == Device::GPU) {
     if (external_data_ptr_ != nullptr) {
       DeviceAllocator()(&external_data_ptr_, Nbtyes());
     }
-    SDPASSERT(cudaMemcpyAsync(external_data_ptr_, cpu_data_ptr_, Nbtyes(),
+    SHDASSERT(cudaMemcpyAsync(external_data_ptr_, cpu_data_ptr_, Nbtyes(),
                               cudaMemcpyHostToDevice, stream) == cudaSuccess,
               "error cuda memory");
     device_ = device;
@@ -259,9 +262,9 @@ void SDPTensor::to(const Device &device, int device_id, cudaStream_t stream) {
 }
 #endif
 
-int SDPTensor::Nbtyes() const { return Numele() * DataType2Size(dtype_); }
+int SHDTensor::Nbtyes() const { return Numele() * DataType2Size(dtype_); }
 
-void *SDPTensor::data() {
+void *SHDTensor::data() {
   if (device_ == Device::CPU) {
     return cpu_data_ptr_;
   } else {
@@ -269,7 +272,7 @@ void *SDPTensor::data() {
   }
 }
 
-const void *SDPTensor::data() const {
+const void *SHDTensor::data() const {
   if (device_ == Device::CPU) {
     return cpu_data_ptr_;
   } else {
@@ -277,13 +280,13 @@ const void *SDPTensor::data() const {
   }
 }
 
-std::vector<int64_t> SDPTensor::Shape() const { return shape_; }
+std::vector<int64_t> SHDTensor::Shape() const { return shape_; }
 
-SDPTensor::SDPTensor(const std::string &tensor_name) { name_ = tensor_name; }
+SHDTensor::SHDTensor(const std::string &tensor_name) { name_ = tensor_name; }
 
-SDPTensor::SDPTensor(const char *tensor_name) { name_ = tensor_name; }
+SHDTensor::SHDTensor(const char *tensor_name) { name_ = tensor_name; }
 
-SDPTensor::SDPTensor(const SDPTensor &other)
+SHDTensor::SHDTensor(const SHDTensor &other)
     : name_(other.name_), device_(other.device_), device_id_(other.device_id_) {
   if (device_ == Device::CPU) {
     if (other.cpu_data_ptr_ == nullptr) {
@@ -299,7 +302,7 @@ SDPTensor::SDPTensor(const SDPTensor &other)
         Free();
       } else {
         ReAlloc(other.Nbtyes(), is_pinned_memory_);
-        SDPASSERT(cudaMemcpyAsync(external_data_ptr_, cpu_data_ptr_, Nbtyes(),
+        SHDASSERT(cudaMemcpyAsync(external_data_ptr_, cpu_data_ptr_, Nbtyes(),
                                   cudaMemcpyDeviceToDevice) == cudaSuccess,
                   "error cuda memory");
       }
@@ -311,7 +314,7 @@ SDPTensor::SDPTensor(const SDPTensor &other)
   dtype_ = other.dtype_;
 }
 
-SDPTensor::SDPTensor(SDPTensor &&other)
+SHDTensor::SHDTensor(SHDTensor &&other)
     : cpu_data_ptr_{other.cpu_data_ptr_},
       external_data_ptr_(external_data_ptr_),
       shape_(std::move(other.shape_)),
@@ -324,7 +327,7 @@ SDPTensor::SDPTensor(SDPTensor &&other)
   other.external_data_ptr_ = nullptr;
 }
 
-SDPTensor &SDPTensor::operator=(const SDPTensor &other) {
+SHDTensor &SHDTensor::operator=(const SHDTensor &other) {
   name_ = other.name_;
   device_ = other.device_;
   device_id_ = other.device_id_;
@@ -342,7 +345,7 @@ SDPTensor &SDPTensor::operator=(const SDPTensor &other) {
         Free();
       } else {
         ReAlloc(other.Nbtyes(), is_pinned_memory_);
-        SDPASSERT(cudaMemcpyAsync(external_data_ptr_, cpu_data_ptr_, Nbtyes(),
+        SHDASSERT(cudaMemcpyAsync(external_data_ptr_, cpu_data_ptr_, Nbtyes(),
                                   cudaMemcpyDeviceToDevice) == cudaSuccess,
                   "error cuda memory");
       }
@@ -351,7 +354,7 @@ SDPTensor &SDPTensor::operator=(const SDPTensor &other) {
   }
   return *this;
 }
-SDPTensor &SDPTensor::operator=(SDPTensor &&other) {
+SHDTensor &SHDTensor::operator=(SHDTensor &&other) {
   if (&other != this) {
     Free();
     cpu_data_ptr_ = other.cpu_data_ptr_;
@@ -368,7 +371,7 @@ SDPTensor &SDPTensor::operator=(SDPTensor &&other) {
   return *this;
 }
 
-int SDPTensor::Numele() const {
+int SHDTensor::Numele() const {
   return std::accumulate(shape_.begin(), shape_.end(), 1,
                          std::multiplies<int>());
 }

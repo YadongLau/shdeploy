@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.12)
+cmake_minimum_required(VERSION 3.20)
 project(SHDeploy VERSION 0.1.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 option(ENABLE_GPU "cuda" ON)
@@ -7,17 +7,18 @@ option(ENABLE_OPENVINO "openvino" OFF)
 option(ENABLE_LIB "lib" ON)
 option(ENABLE_EXECUTE_LOG "log" ON)
 message(ENABLE_GPU: ${ENABLE_GPU})
-
 message(ENABLE_EXECUTE_LOG : ${ENABLE_EXECUTE_LOG})
+
+set(LIB_ALL "")
+
 if(ENABLE_GPU)
-# find_package(CUDA REQUIRED)
-# message(${CUDA_LIBRARIES})
 add_definitions(-DENABLE_GPU)
 enable_language(CUDA)
+include_directories( ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES})
 set(CMAKE_CUDA_STANDARD 14)
 message(STATUS "CUDA compiler: ${CMAKE_CUDA_COMPILER}, version: "
-"${CMAKE_CUDA_COMPILER_ID} ${CMAKE_CUDA_COMPILER_VERSION}"
-${CUDA_LIBRARIES})
+"${CMAKE_CUDA_COMPILER_ID} ${CMAKE_CUDA_COMPILER_VERSION} ${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES}"
+)
 endif()
 if(ENABLE_LIB)
 add_definitions(-DENABLE_LIB)
@@ -35,17 +36,28 @@ endif()
 configure_file("${PROJECT_SOURCE_DIR}/SHDeploy/common/config.h.in" "${PROJECT_SOURCE_DIR}/SHDeploy/common/config.h")
 
 set(SRC_ALL "")
-include_directories(${PROJECT_SOURCE_DIR}/SHDeploy)
-file(GLOB_RECURSE  SRC_COMMON ${PROJECT_SOURCE_DIR}/SHDeploy/common/*.cpp)
+include_directories(${PROJECT_SOURCE_DIR})
+file(GLOB_RECURSE  SRC_COMMON ${PROJECT_SOURCE_DIR}/SHDeploy/*.cpp)
+
 list(APPEND SRC_ALL ${SRC_COMMON})
 find_package(spdlog CONFIG REQUIRED)
 find_package(fmt CONFIG REQUIRED)
-set(CUDA_LIB_PATH "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v11.7/lib/x64")
-file(GLOB CUDA_LIBS "${CUDA_LIB_PATH}/*.lib")
+find_package(yaml-cpp CONFIG REQUIRED)
+
+include_directories("D:/workspace/env/opencv-4.8.0/opencv-4.8.0/build/install/include")
+include_directories("D:/workspace/env/opencv-4.8.0/opencv-4.8.0/build/install/include/opencv2")
+file(GLOB OpenCV_LIBS "D:/workspace/env/opencv-4.8.0/opencv-4.8.0/build/install/x64/vc16/lib/*.lib")
+
+if(ENABLE_TENOSRRT)
+include_directories("D:/workspace/env/TensorRT-8.4.3.1.Windows10.x86_64.cuda-11.6.cudnn8.4/TensorRT-8.4.3.1/include")
+set(TENSORRT_LIB_PATH "D:/workspace/env/TensorRT-8.4.3.1.Windows10.x86_64.cuda-11.6.cudnn8.4/TensorRT-8.4.3.1/lib")
+file(GLOB TENOSRT_LIBS "${TENSORRT_LIB_PATH}/*.lib")
+list(APPEND LIB_ALL ${TENOSRT_LIBS})
+endif()
 
 add_executable(SHDeploy ${PROJECT_SOURCE_DIR}/test/logtest.cpp ${SRC_ALL})
 
-target_link_libraries(SHDeploy  spdlog::spdlog fmt::fmt ${CUDA_LIBS})
+target_link_libraries(SHDeploy  ${LIB_ALL} ${OpenCV_LIBS} yaml-cpp::yaml-cpp spdlog::spdlog fmt::fmt cudart)
 set_target_properties (
         SHDeploy
         PROPERTIES
