@@ -8,5 +8,42 @@
 #include "SHDeploy/common/common.h"
 #include "SHDeploy/common/config.h"
 #include "SHDeploy/common/log.h"
+#include "SHDeploy/common/shd_tensor.h"
+
+namespace SHDeploy {
+
+DataType TrtType2DataType(const nvinfer1::DataType& dtype);
+
+class TrtTensor {
+ public:
+  TrtTensor(){};
+  TrtTensor(const std::string& name, const nvinfer1::Dims& dim,
+            const nvinfer1::DataType& dtype);
+  void Reshape(const std::vector<int64_t>& shape);
+  void To(const Device& device, cudaStream_t stream = nullptr);
+  void* HostData();
+  void* DeviceData();
+  int GetEleNum();
+  int GetNbytes();
+  int GetMinBatchSize();
+  int GetOptBatchSize();
+  int GetMaxBatchSize();
+  std::string GetName();
+  nvinfer1::Dims GetDims();
+  std::string String();
+  ~TrtTensor(){};
+  TrtTensor(TrtTensor&& other);
+  TrtTensor& TrtTensor::operator=(TrtTensor&& other);
+
+ private:
+  SHDTensor tensor_;
+  nvinfer1::DataType dtype_;
+  nvinfer1::Dims dims_;
+  int min_batch_size_ = 1;
+  int opt_batch_size_ = 1;
+  int max_batch_size_ = 1;
+};
+
+}  // namespace SHDeploy
 
 #endif

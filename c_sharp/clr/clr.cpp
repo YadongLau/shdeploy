@@ -1,47 +1,357 @@
 #include "clr.h"
 
-ErrorInfo SHBasePredictor::SetLogPath(System::String ^ log_path) {
-  return ErrorInfo();
+#include <msclr/marshal_cppstd.h>
+
+#include <iostream>
+#include <string>
+
+#include "Windows.h"
+
+using namespace msclr::interop;
+using namespace System;
+namespace SHDeployCS {
+
+ErrorInfo BitMap2Mat(System::Drawing::Bitmap ^ image,
+                     System::Drawing::Imaging::BitmapData ^ % bitmapData,
+                     cv::Mat &output) {
+  if (image == nullptr) {
+    return ErrorInfo::FAILED_DATA_NULL;
+  }
+
+  int imgH = image->Height;
+  int imgW = image->Width;
+
+  int channel = 3;
+  int imgtype = 0;
+
+  if (image->PixelFormat ==
+      System::Drawing::Imaging::PixelFormat::Format8bppIndexed) {
+    channel = 1;
+    imgtype = CV_8UC1;
+  } else if (image->PixelFormat ==
+             System::Drawing::Imaging::PixelFormat::Format24bppRgb) {
+    channel = 3;
+    imgtype = CV_8UC3;
+  } else if (image->PixelFormat ==
+             System::Drawing::Imaging::PixelFormat::Format32bppArgb) {
+    channel = 4;
+    imgtype = CV_8UC4;
+  } else {
+    return ErrorInfo::FAILED_DATA_FORMAT;
+  }
+
+  bitmapData = image->LockBits(
+      System::Drawing::Rectangle(0, 0, imgW, imgH),
+      System::Drawing::Imaging::ImageLockMode::ReadWrite, image->PixelFormat);
+  int actualwidth = imgW * channel;
+  int offset = bitmapData->Stride - actualwidth;
+
+  int posScan = 0, posReal = 0;
+
+  if (0 != offset) {
+    int step = ((imgW * channel * 8 + 31) / 32) * 4;
+    output = cv::Mat(imgH, imgW, imgtype, (void *)(bitmapData->Scan0), step);
+  } else {
+    output = cv::Mat(imgH, imgW, imgtype, (void *)(bitmapData->Scan0));
+  }
+  return ErrorInfo::SUCCESS;
 }
 
-ErrorInfo SHBasePredictor::SetVerbose(bool value) { return ErrorInfo(); }
+ErrorInfo Byte2Mat(byte *input, int w, int h, int ch, cv::Mat &output) {
+  int n_bytes = w * h * ch;
+  if (input == nullptr) {
+    return ErrorInfo::FAILED_DATA_NULL;
+  }
+  switch (ch) {
+    case 1: {
+      output = cv::Mat(h, w, CV_8UC1, input);
+      break;
+    }
+    case 3: {
+      output = cv::Mat(h, w, CV_8UC3, input);
+      break;
+    }
+    case 4: {
+      output = cv::Mat(h, w, CV_8UC4, input);
+      break;
+    }
+    default: {
+      return ErrorInfo::FAILED_DATA_FORMAT;
+    }
+  }
+  return ErrorInfo::SUCCESS;
+}
 
-ErrorInfo SHBasePredictor::GetVerbose() { return ErrorInfo(); }
+ErrorInfo Mat2Bitmap(cv::Mat image, System::Drawing::Bitmap ^ % output) {
+  if (image.empty()) {
+    return ErrorInfo::FAILED_GET_RESULT;
+  }
+  cv::Mat temp;
+  int width = image.cols;
+  if ((width % 4) != 0) {
+    width = (width / 4 + 1) * 4;
+    temp = cv::Mat::zeros(image.rows, width, image.type());
+    cv::Rect roi = cv::Rect(0, 0, image.cols, image.rows);
+    image.copyTo(temp(roi));
+  } else {
+    temp = image.clone();
+  }
+
+  if (image.type() == CV_8UC1) {
+    cv::cvtColor(temp, temp, cv::COLOR_GRAY2BGR);
+  }
+
+  System::Drawing::Bitmap ^ bitmap = gcnew System::Drawing::Bitmap(
+      temp.cols, temp.rows,
+      System::Drawing::Imaging::PixelFormat::Format24bppRgb);
+
+  System::Drawing::Imaging::BitmapData ^ bmpData = bitmap->LockBits(
+      System::Drawing::Rectangle(0, 0, bitmap->Width, bitmap->Height),
+      System::Drawing::Imaging::ImageLockMode::ReadWrite, bitmap->PixelFormat);
+
+  memcpy((char *)bmpData->Scan0.ToPointer(), temp.data,
+         temp.rows * temp.cols * temp.channels());
+  temp.release();
+  temp.deallocate();
+
+  bitmap->UnlockBits(bmpData);
+  return ErrorInfo::SUCCESS;
+}
+
+// ErrorInfo SHBasePredictor::SetLogPath(System::String ^ log_path) {
+//   return ErrorInfo();
+// }
+
+// ErrorInfo SHBasePredictor::SetVerbose(bool value) { return ErrorInfo(); }
+
+// ErrorInfo SHBasePredictor::GetVerbose() { return ErrorInfo(); }
 
 ErrorInfo SHCLSPredictor::Process(System::Drawing::Bitmap ^ input,
                                   ClsPredictorOutput ^ % res, float threshold) {
-  return ErrorInfo();
+  cv::Mat dst;
+  System::Drawing::Imaging::BitmapData ^ bitmapData;
+  auto convert_status = BitMap2Mat(input, bitmapData, dst);
+  if (convert_status != ErrorInfo::SUCCESS) {
+    return convert_status;
+  }
+  SHDeploy::PredictorInput pre_input;
+  SHDeploy::ClsPredictorOutput pre_res;
+  pre_input.img = dst;
+  pre_input.score_threshold = threshold;
+  if (!predictor_ptr_->Process(pre_input)) {
+    return ErrorInfo::FAILED_MODEL_INFER;
+  }
+  if (!predictor_ptr_->GetRes(pre_res)) {
+    return ErrorInfo::FAILED_GET_RESULT;
+  }
+  res->id = pre_res.id;
+  res->score = pre_res.score;
+  input->UnlockBits(bitmapData);
+  return ErrorInfo::SUCCESS;
 }
 
-ErrorInfo SHCLSPredictor::Process(byte *input, ClsPredictorOutput ^ % res,
+ErrorInfo SHCLSPredictor::Process(byte *input, int width, int height,
+                                  int channels, ClsPredictorOutput ^ % res,
                                   float threshold) {
-  return ErrorInfo();
+  cv::Mat dst;
+  auto convert_status = Byte2Mat(input, width, height, channels, dst);
+  if (convert_status != ErrorInfo::SUCCESS) {
+    return convert_status;
+  }
+  SHDeploy::PredictorInput pre_input;
+  SHDeploy::ClsPredictorOutput pre_res;
+  pre_input.img = dst;
+  pre_input.score_threshold = threshold;
+  if (!predictor_ptr_->Process(pre_input)) {
+    return ErrorInfo::FAILED_MODEL_INFER;
+  }
+  if (!predictor_ptr_->GetRes(pre_res)) {
+    return ErrorInfo::FAILED_GET_RESULT;
+  }
+  res->id = pre_res.id;
+  res->score = pre_res.score;
+  return ErrorInfo::SUCCESS;
 }
 
 ErrorInfo SHDetPredictor::Process(System::Drawing::Bitmap ^ input,
                                   DetPredictorOutput ^ % res) {
-  return ErrorInfo();
+  cv::Mat dst;
+  System::Drawing::Imaging::BitmapData ^ bitmapData;
+  auto convert_status = BitMap2Mat(input, bitmapData, dst);
+  if (convert_status != ErrorInfo::SUCCESS) {
+    return convert_status;
+  }
+  SHDeploy::PredictorInput pre_input;
+  SHDeploy::DetPredictorOutput pre_res;
+  pre_input.img = dst;
+  if (!predictor_ptr_->Process(pre_input)) {
+    return ErrorInfo::FAILED_MODEL_INFER;
+  }
+  if (!predictor_ptr_->GetRes(pre_res)) {
+    return ErrorInfo::FAILED_GET_RESULT;
+  }
+  res->instances = gcnew System::Collections::Generic::List<DetInstance ^>(
+      pre_res.instances.size());
+  res->instances->Clear();
+  for (auto &dInstance : pre_res.instances) {
+    DetInstance ^ det_instance = gcnew DetInstance();
+    det_instance->id = dInstance.id;
+    det_instance->score = dInstance.score;
+    det_instance->x = dInstance.x;
+    det_instance->y = dInstance.y;
+    det_instance->w = dInstance.w;
+    det_instance->h = dInstance.h;
+    res->instances->Add(det_instance);
+  }
+  input->UnlockBits(bitmapData);
+
+  return ErrorInfo::SUCCESS;
 }
 
-ErrorInfo SHDetPredictor::Process(byte *input, DetPredictorOutput ^ % res) {
-  return ErrorInfo();
+ErrorInfo SHDetPredictor::Process(byte *input, int width, int height,
+                                  int channels, DetPredictorOutput ^ % res) {
+  cv::Mat dst;
+  auto convert_status = Byte2Mat(input, width, height, channels, dst);
+  if (convert_status != ErrorInfo::SUCCESS) {
+    return convert_status;
+  }
+  SHDeploy::PredictorInput pre_input;
+  SHDeploy::DetPredictorOutput pre_res;
+  pre_input.img = dst;
+  if (!predictor_ptr_->Process(pre_input)) {
+    return ErrorInfo::FAILED_MODEL_INFER;
+  }
+  if (!predictor_ptr_->GetRes(pre_res)) {
+    return ErrorInfo::FAILED_GET_RESULT;
+  }
+  res->instances = gcnew System::Collections::Generic::List<DetInstance ^>(
+      pre_res.instances.size());
+  res->instances->Clear();
+  for (auto &dInstance : pre_res.instances) {
+    DetInstance ^ det_instance = gcnew DetInstance();
+    det_instance->id = dInstance.id;
+    det_instance->score = dInstance.score;
+    det_instance->x = dInstance.x;
+    det_instance->y = dInstance.y;
+    det_instance->w = dInstance.w;
+    det_instance->h = dInstance.h;
+    res->instances->Add(det_instance);
+  }
+
+  return ErrorInfo::SUCCESS;
 }
 
 ErrorInfo SHSegPredictor::Process(System::Drawing::Bitmap ^ input,
-                                  SegPredictorOutput ^ % res) {
-  return ErrorInfo();
+                                  SegPredictorOutput ^ % res, float threshold) {
+  cv::Mat dst;
+  System::Drawing::Imaging::BitmapData ^ bitmapData;
+  auto convert_status = BitMap2Mat(input, bitmapData, dst);
+  if (convert_status != ErrorInfo::SUCCESS) {
+    return convert_status;
+  }
+  SHDeploy::PredictorInput pre_input;
+  SHDeploy::SegPredictorOutput pre_res;
+  pre_input.img = dst;
+  pre_input.score_threshold = threshold;
+  if (!predictor_ptr_->Process(pre_input)) {
+    return ErrorInfo::FAILED_MODEL_INFER;
+  }
+  if (!predictor_ptr_->GetRes(pre_res)) {
+    return ErrorInfo::FAILED_GET_RESULT;
+  }
+  Mat2Bitmap(pre_res.labelMap, res->mask);
+  input->UnlockBits(bitmapData);
+
+  return ErrorInfo::SUCCESS;
 }
 
-ErrorInfo SHSegPredictor::Process(byte *input, SegPredictorOutput ^ % res) {
-  return ErrorInfo();
+ErrorInfo SHSegPredictor::Process(byte *input, int width, int height,
+                                  int channels, SegPredictorOutput ^ % res,
+                                  float threshold) {
+  cv::Mat dst;
+  auto convert_status = Byte2Mat(input, width, height, channels, dst);
+  if (convert_status != ErrorInfo::SUCCESS) {
+    return convert_status;
+  }
+  SHDeploy::PredictorInput pre_input;
+  SHDeploy::SegPredictorOutput pre_res;
+  pre_input.img = dst;
+  pre_input.score_threshold = threshold;
+  if (!predictor_ptr_->Process(pre_input)) {
+    return ErrorInfo::FAILED_MODEL_INFER;
+  }
+  if (!predictor_ptr_->GetRes(pre_res)) {
+    return ErrorInfo::FAILED_GET_RESULT;
+  }
+  Mat2Bitmap(pre_res.labelMap, res->mask);
+
+  return ErrorInfo::SUCCESS;
 }
 
-ErrorInfo SHInsSegPredictor::Process(System::Drawing::Bitmap ^ input,
-                                     InsSegPredictorOutput ^ % res) {
-  return ErrorInfo();
-}
+// ErrorInfo SHInsSegPredictor::Process(System::Drawing::Bitmap ^ input,
+//                                      InsSegPredictorOutput ^ % res,
+//                                      float threshold) {
+//   cv::Mat dst;
+//   auto convert_status = BitMap2Mat(input, dst);
+//   if (convert_status != ErrorInfo::SUCCESS) {
+//     return convert_status;
+//   }
+//   SHDeploy::PredictorInput pre_input;
+//   SHDeploy::ClsPredictorOutput pre_res;
+//   pre_input.img = dst;
+//   pre_input.score_threshold = threshold;
+//   if (!predictor_ptr_->Process(pre_input)) {
+//     return ErrorInfo::FAILED_MODEL_INFER;
+//   }
+//   if (!predictor_ptr_->GetRes(pre_res)) {
+//     return ErrorInfo::FAILED_GET_RESULT;
+//   }
+//   res->id = pre_res.id;
+//   res->score = pre_res.score;
+//   return ErrorInfo::SUCCESS;
+// }
 
-ErrorInfo SHInsSegPredictor::Process(byte *input,
-                                     InsSegPredictorOutput ^ % res) {
-  return ErrorInfo();
+// ErrorInfo SHInsSegPredictor::Process(byte *input, int width, int height,
+//                                      int channels,
+//                                      InsSegPredictorOutput ^ % res,
+//                                      float threshold) {
+// cv::Mat dst;
+// auto convert_status = Byte2Mat(input, width, height, channels, dst);
+// if (convert_status != ErrorInfo::SUCCESS) {
+//   return convert_status;
+// }
+// SHDeploy::PredictorInput pre_input;
+// SHDeploy::ClsPredictorOutput pre_res;
+// pre_input.img = dst;
+// pre_input.score_threshold = threshold;
+// if (!predictor_ptr_->Process(pre_input)) {
+//   return ErrorInfo::FAILED_MODEL_INFER;
+// }
+// if (!predictor_ptr_->GetRes(pre_res)) {
+//   return ErrorInfo::FAILED_GET_RESULT;
+// }
+// res->id = pre_res.id;
+// res->score = pre_res.score;
+// return ErrorInfo::SUCCESS;
+// }
+
+ErrorInfo SHBasePredictor::Setup(PredictorConfig ^ config) {
+  SHDeploy::PredictorParam predictor_param;
+  predictor_ptr_ = new SHDeploy::SHDeployInfer();
+  String ^ model_name_const = config->model_name;
+  auto model_name = marshal_as<std::string>(model_name_const);
+  predictor_param.model_name = model_name;
+  for (int i = 0; i < config->model_paths->Count; ++i) {
+    predictor_param.model_path.emplace_back(
+        marshal_as<std::string>(config->model_paths[i]));
+  }
+  for (int i = 0; i < config->model_paths->Count; ++i) {
+    predictor_param.config_path.emplace_back(
+        marshal_as<std::string>(config->config_paths[i]));
+  }
+  if (!predictor_ptr_->SetUp(predictor_param)) {
+    return ErrorInfo::FAILED_LOAD_MODEL;
+  }
+  return ErrorInfo::SUCCESS;
 }
+}  // namespace SHDeployCS

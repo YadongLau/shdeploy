@@ -1,27 +1,27 @@
-#ifndef SHDEPLOY_TRT_BACKEND_IMPL_H
-#define SHDEPLOY_TRT_BACKEND_IMPL_H
+#ifndef TRT_BACKEND_IMPL_H
+#define TRT_BACKEND_IMPL_H
 #include "common/common.h"
-
+#include "common/trt_option.h"
 namespace SHDeploy {
 
 class Logger : public nvinfer1::ILogger {
   void log(nvinfer1::ILogger::Severity severity,
            const char* msg) noexcept override {
+    // std::cout << msg << std::endl;
     if (severity == nvinfer1::ILogger::Severity::kINTERNAL_ERROR) {
       SHDERROR << msg;
-    } else if (severity == nvinfer1::ILogger::Severity::kWARNING) {
-      SHDWARNING << msg;
     }
   };
 };
-extern Logger pxNvLogger;
+extern Logger TrtLogger;
 
 class TrtBackendImpl {
  public:
-  virtual bool LoadRaw(const std::string& model_path);
+  virtual bool LoadONNX(const std::string& model_path);
   virtual bool LoadEff(const std::string& model_path);
-  virtual bool BuildEngine(const int workspace_size, bool fp16);
+  virtual bool BuildEngine();
   virtual bool SaveTrtSerialized(const std::string& model_path);
+  virtual bool InitIO();
   virtual bool SetUp(const PredictorParam& param);
   virtual bool Process(const PredictorInput input);
   virtual bool Process(const BatchPredictorInput batch_input);
@@ -37,14 +37,17 @@ class TrtBackendImpl {
   virtual ~TrtBackendImpl();
 
  protected:
-  PredictorParam predictor_param_;
-  std::vector<nvinfer1::IRuntime*> runtime_;
-  std::vector<nvinfer1::IBuilder*> builder_;
-  std::vector<nvinfer1::INetworkDefinition*> network_;
-  std::vector<nvonnxparser::IParser*> parser_;
-  std::vector<nvinfer1::IBuilderConfig*> config_;
-  std::vector<nvinfer1::ICudaEngine*> engine_;
-  std::vector<nvinfer1::IHostMemory*> serialize_model_;
+  TrtOption trt_opt_;
+  std::vector<TrtTensor> input_tensors_;
+  std::vector<TrtTensor> output_tensors_;
+  std::unique_ptr<nvonnxparser::IParser> parser_;
+  std::unique_ptr<nvinfer1::IBuilder> builder_;
+  std::unique_ptr<nvinfer1::INetworkDefinition> network_;
+  std::unique_ptr<nvinfer1::IBuilderConfig> config_;
+  std::unique_ptr<nvinfer1::IRuntime> runtime_;
+  std::shared_ptr<nvinfer1::ICudaEngine> engine_;
+  std::shared_ptr<nvinfer1::IExecutionContext> context_;
+  cudaStream_t stream_ = nullptr;
 };
 
 class TrtModelFactory {
@@ -55,7 +58,6 @@ class TrtModelFactory {
   }
   int RegisterTrtModel(std::string name,
                        std::function<TrtBackendImpl*()> func) {
-    SHDINFO << "REGISTER : " << name;
     m_models_[name] = func;
     return 0;
   }

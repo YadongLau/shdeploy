@@ -1,5 +1,9 @@
 #include "shdeploy_infer_impl.h"
 namespace SHDeploy {
+SHDeployInferImpl::SHDeployInferImpl() {}
+
+SHDeployInferImpl::SHDeployInferImpl(const std::string& modelName) {}
+
 bool SHDeployInferImpl::SetUp(const PredictorParam& param) { return false; }
 bool SHDeployInferImpl::Process(const PredictorInput input) { return false; }
 bool SHDeployInferImpl::Process(const BatchPredictorInput batch_input) {

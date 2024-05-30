@@ -49,14 +49,15 @@ include_directories("D:/workspace/env/opencv-4.8.0/opencv-4.8.0/build/install/in
 file(GLOB OpenCV_LIBS "D:/workspace/env/opencv-4.8.0/opencv-4.8.0/build/install/x64/vc16/lib/*.lib")
 
 if(ENABLE_TENOSRRT)
-include_directories("D:/workspace/env/TensorRT-8.4.3.1.Windows10.x86_64.cuda-11.6.cudnn8.4/TensorRT-8.4.3.1/include")
-set(TENSORRT_LIB_PATH "D:/workspace/env/TensorRT-8.4.3.1.Windows10.x86_64.cuda-11.6.cudnn8.4/TensorRT-8.4.3.1/lib")
+include_directories("D:/workspace/env/TensorRT-8.6.1.6.Windows10.x86_64.cuda-11.8/TensorRT-8.6.1.6/include")
+set(TENSORRT_LIB_PATH "D:/workspace/env/TensorRT-8.6.1.6.Windows10.x86_64.cuda-11.8/TensorRT-8.6.1.6/lib")
 file(GLOB TENOSRT_LIBS "${TENSORRT_LIB_PATH}/*.lib")
 list(APPEND LIB_ALL ${TENOSRT_LIBS})
 endif()
 
-add_executable(SHDeploy ${PROJECT_SOURCE_DIR}/test/logtest.cpp ${SRC_ALL})
-
+if(ENABLE_LIB)
+add_library(SHDeploy SHARED ${SRC_ALL})
+SET_TARGET_PROPERTIES(SHDeploy PROPERTIES CLEAN_DIRECT_OUTPUT 1)
 target_link_libraries(SHDeploy  ${LIB_ALL} ${OpenCV_LIBS} yaml-cpp::yaml-cpp spdlog::spdlog fmt::fmt cudart)
 set_target_properties (
         SHDeploy
@@ -64,6 +65,17 @@ set_target_properties (
         CUDA_SEPARABLE_COMPILATION ON
         CUDA_RESOLVE_DEVICE_SYMBOLS ON)
 set_target_properties(SHDeploy PROPERTIES CUDA_ARCHITECTURES "35;50;72;80;86")
+endif()
+
+add_executable(SHDeploy_EXE ${PROJECT_SOURCE_DIR}/test/logtest.cpp ${SRC_ALL})
+
+target_link_libraries(SHDeploy_EXE  ${LIB_ALL} ${OpenCV_LIBS} yaml-cpp::yaml-cpp spdlog::spdlog fmt::fmt cudart)
+set_target_properties (
+        SHDeploy_EXE
+        PROPERTIES
+        CUDA_SEPARABLE_COMPILATION ON
+        CUDA_RESOLVE_DEVICE_SYMBOLS ON)
+set_target_properties(SHDeploy_EXE PROPERTIES CUDA_ARCHITECTURES "35;50;72;80;86")
 message("=======================")
 message("ENABLE_GPU:"${ENABLE_GPU})
 message("ENABLE_OPENVINO:"${ENABLE_OPENVINO})

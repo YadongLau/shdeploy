@@ -15,8 +15,10 @@ class TrtBackend::TrtImpl_ {
 };
 
 TrtBackend::TrtBackend() {}
+TrtBackend::TrtBackend(const std::string& modelName) {}
 TrtBackend::~TrtBackend() {}
 bool TrtBackend::SetUp(const PredictorParam& param) {
+  trtBackend_impl_ = std::make_unique<TrtImpl_>(param.model_name);
   return trtBackend_impl_->impl_->SetUp(param);
 }
 bool TrtBackend::Process(const PredictorInput input) {

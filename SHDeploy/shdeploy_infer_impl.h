@@ -5,8 +5,8 @@
 namespace SHDeploy {
 class SHDeployInferImpl {
  public:
-  // pxDeployInferImpl() = delete;
-  // pxDeployInferImpl(const std::string& modelName);
+  SHDeployInferImpl();
+  SHDeployInferImpl(const std::string& modelName);
   virtual bool SetUp(const PredictorParam& param);
   virtual bool Process(const PredictorInput input);
   virtual bool Process(const BatchPredictorInput batch_input);

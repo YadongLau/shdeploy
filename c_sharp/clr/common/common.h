@@ -6,8 +6,9 @@
 
 #include <iostream>
 
-
 #using < system.drawing.dll>
+namespace SHDeployCS {
+
 public
 enum class ErrorInfo {
   SUCCESS,
@@ -18,12 +19,14 @@ enum class ErrorInfo {
   FAILED_DATA_NULL,
   FAILED_DATA_FORMAT,
   FAILED_MODEL_INFER,
+  FAILED_GET_RESULT,
   FAILED_OTHER
 };
 
 // 配置参数
 public
 ref struct PredictorConfig {
+  System::String ^ model_name;
   System::Collections::Generic::List<System::String ^> ^ model_paths;
   System::Collections::Generic::List<System::String ^> ^ config_paths;
   PredictorConfig() {
@@ -76,5 +79,5 @@ public
 ref struct InsSegPredictorOutput {
   System::Collections::Generic::List<InsSegInstance ^> ^ instances;
 };
-
+}  // namespace SHDeployCS
 #endif  // CLR_COMMON_H

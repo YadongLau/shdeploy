@@ -1,5 +1,5 @@
-#ifndef SHDEPLOY_TRTBACKEDN_H
-#define SHDEPLOY_TRTBACKEDN_H
+#ifndef TRTBACKEDN_H
+#define TRTBACKEDN_H
 #include <memory>
 
 #include "SHDeploy/shdeploy_infer_impl.h"
@@ -8,6 +8,7 @@ namespace SHDeploy {
 class TrtBackend : public SHDeployInferImpl {
  public:
   TrtBackend();
+  TrtBackend(const std::string& modelName);
   ~TrtBackend();
   bool SetUp(const PredictorParam& param);
   bool Process(const PredictorInput input);
@@ -27,4 +28,4 @@ class TrtBackend : public SHDeployInferImpl {
 };
 
 }  // namespace SHDeploy
-#endif  // SHDEPLOY_TRTBACKEDN_H
+#endif  // TRTBACKEDN_H
