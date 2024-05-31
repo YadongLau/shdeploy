@@ -2,7 +2,7 @@
 
 namespace SHDeploy {
 
-bool TrtCommonCls::SetUp(const PredictorParam& param) {
+bool TrtGeneralCls::SetUp(const PredictorParam& param) {
   config = TrtClsYamlParser(param.config_path[0]);
   trt_opt_ = config.trt_opt;
   const std::string model_path = param.model_path[0];
@@ -13,15 +13,16 @@ bool TrtCommonCls::SetUp(const PredictorParam& param) {
     BuildEngine();
     SaveTrtSerialized(model_path);
   } else if (model_postfix_str == std::string(".trt")) {
-    LoadEff(model_path);
+    LoadTrt(model_path);
   }
   InitIO();
   return true;
 }
 
-bool TrtCommonCls::Process(const PredictorInput input) {
+bool TrtGeneralCls::Process(const PredictorInput input) {
   nvinfer1::Dims4 inputDims = {1, 3, 224, 224};
   context_->setInputShape(input_tensors_[0].GetName().c_str(), inputDims);
+
   cv::Mat in = input.img;
   PreProcess(in);
   BlobFromImg(in, (float*)input_tensors_[0].HostData());
@@ -32,11 +33,13 @@ bool TrtCommonCls::Process(const PredictorInput input) {
                              input_tensors_[0].DeviceData());
   context_->setTensorAddress(output_tensors_[0].GetName().c_str(),
                              output_tensors_[0].DeviceData());
+
   context_->enqueueV3(stream_);
+
   output_tensors_[0].To(Device::CPU, stream_);
 }
 
-bool TrtCommonCls::GetRes(ClsPredictorOutput& res) {
+bool TrtGeneralCls::GetRes(ClsPredictorOutput& res) {
   cudaStreamSynchronize(stream_);
   float* h_out1 = static_cast<float*>(output_tensors_[0].HostData());
   int maxid = 0;
@@ -50,7 +53,7 @@ bool TrtCommonCls::GetRes(ClsPredictorOutput& res) {
   return true;
 }
 
-bool TrtCommonCls::PreProcess(cv::Mat& img) {
+bool TrtGeneralCls::PreProcess(cv::Mat& img) {
   cv::resize(img, img,
              {
                  config.opt.input_opt.width,
@@ -59,7 +62,7 @@ bool TrtCommonCls::PreProcess(cv::Mat& img) {
   cv::cvtColor(img, img, cv::COLOR_BGR2RGB);
   return false;
 }
-bool TrtCommonCls::BlobFromImg(const cv::Mat& img, float* blob) {
+bool TrtGeneralCls::BlobFromImg(const cv::Mat& img, float* blob) {
   int channels = 3;
   int img_h = img.rows;
   int img_w = img.cols;
@@ -76,5 +79,5 @@ bool TrtCommonCls::BlobFromImg(const cv::Mat& img, float* blob) {
   }
   return true;
 }
-REGISTER_TRTMODEL("TRT_CommonCls", TrtCommonCls);
+REGISTER_TRTMODEL("TRT_GeneralCls", TrtGeneralCls);
 }  // namespace SHDeploy

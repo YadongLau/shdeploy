@@ -3,9 +3,9 @@
 #include "SHDeploy/trt/trt_backend_impl.h"
 namespace SHDeploy {
 
-class TrtCommonCls : public TrtBackendImpl {
+class TrtGeneralCls : public TrtBackendImpl {
  public:
-  ~TrtCommonCls(){};
+  ~TrtGeneralCls(){};
   bool SetUp(const PredictorParam& param);
   bool Process(const PredictorInput input);
   bool GetRes(ClsPredictorOutput& res);

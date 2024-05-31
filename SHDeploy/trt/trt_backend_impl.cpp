@@ -16,7 +16,7 @@ bool TrtBackendImpl::LoadONNX(const std::string& model_path) {
   return true;
 }
 
-bool TrtBackendImpl::LoadEff(const std::string& model_path) {
+bool TrtBackendImpl::LoadTrt(const std::string& model_path) {
   std::ifstream ifile(model_path, std::ios::in | std::ios::binary);
   if (!ifile) {
     SHDASSERT(false, "read serialzed file failed : %s", model_path);
@@ -102,12 +102,12 @@ bool TrtBackendImpl::InitIO() {
     auto t_dim = engine_->getBindingDimensions(i);
     if (engine_->bindingIsInput(i)) {
       input_tensors_.emplace_back(std::move(TrtTensor(name, t_dim, t_dtype)));
-      // std::cout << input_tensors_.back().String() << std::endl;
-      // std::cout << engine_->getBindingFormatDesc(i) << std::endl;
+      std::cout << input_tensors_.back().String() << std::endl;
+      std::cout << engine_->getBindingFormatDesc(i) << std::endl;
     } else {
       output_tensors_.emplace_back(std::move(TrtTensor(name, t_dim, t_dtype)));
-      // std::cout << output_tensors_.back().String() << std::endl;
-      // std::cout << engine_->getBindingFormatDesc(i) << std::endl;
+      std::cout << output_tensors_.back().String() << std::endl;
+      std::cout << engine_->getBindingFormatDesc(i) << std::endl;
     }
   }
   return true;

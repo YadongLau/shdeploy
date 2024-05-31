@@ -7,10 +7,10 @@ namespace SHDeploy {
 class Logger : public nvinfer1::ILogger {
   void log(nvinfer1::ILogger::Severity severity,
            const char* msg) noexcept override {
-    // std::cout << msg << std::endl;
-    if (severity == nvinfer1::ILogger::Severity::kINTERNAL_ERROR) {
-      SHDERROR << msg;
-    }
+    std::cout << msg << std::endl;
+    // if (severity == nvinfer1::ILogger::Severity::kINTERNAL_ERROR) {
+    //   SHDERROR << msg;
+    // }
   };
 };
 extern Logger TrtLogger;
@@ -18,7 +18,7 @@ extern Logger TrtLogger;
 class TrtBackendImpl {
  public:
   virtual bool LoadONNX(const std::string& model_path);
-  virtual bool LoadEff(const std::string& model_path);
+  virtual bool LoadTrt(const std::string& model_path);
   virtual bool BuildEngine();
   virtual bool SaveTrtSerialized(const std::string& model_path);
   virtual bool InitIO();

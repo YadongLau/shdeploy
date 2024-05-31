@@ -41,7 +41,6 @@ file(GLOB_RECURSE  SRC_COMMON ${PROJECT_SOURCE_DIR}/SHDeploy/*.cpp)
 
 list(APPEND SRC_ALL ${SRC_COMMON})
 find_package(spdlog CONFIG REQUIRED)
-find_package(fmt CONFIG REQUIRED)
 find_package(yaml-cpp CONFIG REQUIRED)
 
 include_directories("D:/workspace/env/opencv-4.8.0/opencv-4.8.0/build/install/include")
@@ -58,7 +57,7 @@ endif()
 if(ENABLE_LIB)
 add_library(SHDeploy SHARED ${SRC_ALL})
 SET_TARGET_PROPERTIES(SHDeploy PROPERTIES CLEAN_DIRECT_OUTPUT 1)
-target_link_libraries(SHDeploy  ${LIB_ALL} ${OpenCV_LIBS} yaml-cpp::yaml-cpp spdlog::spdlog fmt::fmt cudart)
+target_link_libraries(SHDeploy  ${LIB_ALL} ${OpenCV_LIBS} yaml-cpp::yaml-cpp spdlog::spdlog cudart)
 set_target_properties (
         SHDeploy
         PROPERTIES
@@ -69,7 +68,7 @@ endif()
 
 add_executable(SHDeploy_EXE ${PROJECT_SOURCE_DIR}/test/logtest.cpp ${SRC_ALL})
 
-target_link_libraries(SHDeploy_EXE  ${LIB_ALL} ${OpenCV_LIBS} yaml-cpp::yaml-cpp spdlog::spdlog fmt::fmt cudart)
+target_link_libraries(SHDeploy_EXE  ${LIB_ALL} ${OpenCV_LIBS} yaml-cpp::yaml-cpp spdlog::spdlog cudart)
 set_target_properties (
         SHDeploy_EXE
         PROPERTIES
