@@ -146,7 +146,7 @@ void DeviceHostFree::operator()(void *ptr) const { cudaFreeHost(ptr); }
 
 SHDTensor::SHDTensor() {}
 
-SHDTensor::~SHDTensor() {}
+SHDTensor::~SHDTensor() { Free(); }
 
 void SHDTensor::SetData(const std::vector<int64_t> &tensor_shape,
                         const DataType &data_type, const Device &device) {
