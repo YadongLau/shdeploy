@@ -6,6 +6,13 @@
 
 SHDeploy深度学习高性能部署工具库是一个专为深度学习模型推理速度优化而设计的集成库，它结合了业界领先的TensorRT，OpenVINO，RKNN，TVM，ONNXRuntime，以实现在Nvidia、Intel、瑞芯微等硬件平台上的高效模型部署和推理。
 
+**开发环境与规范**
+1. Opencv-4.8.0
+2. TensorRT-8.6.1.6
+3. vcpkg(Windows 环境配置工具)
+4. 代码规范(Google C++) 规范化工具(Clang-Format)
+
+
 **集成组件详述**
 
 #### HPOP(自研):

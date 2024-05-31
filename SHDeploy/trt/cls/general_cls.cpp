@@ -1,9 +1,9 @@
-#include "generalSeg.h"
+#include "general_cls.h"
 
 namespace SHDeploy {
 
-bool TrtGeneralSeg::SetUp(const PredictorParam& param) {
-  config = TrtSegYamlParser(param.config_path[0]);
+bool TrtGeneralCls::SetUp(const PredictorParam& param) {
+  config = TrtClsYamlParser(param.config_path[0]);
   trt_opt_ = config.trt_opt;
   const std::string model_path = param.model_path[0];
   const char* model_postfix = strrchr(model_path.c_str(), '.');
@@ -19,9 +19,8 @@ bool TrtGeneralSeg::SetUp(const PredictorParam& param) {
   return true;
 }
 
-bool TrtGeneralSeg::Process(const PredictorInput input) {
-  nvinfer1::Dims4 inputDims = {1, 3, config.opt.input_opt.height,
-                               config.opt.input_opt.width};
+bool TrtGeneralCls::Process(const PredictorInput input) {
+  nvinfer1::Dims4 inputDims = {1, 3, 224, 224};
   context_->setInputShape(input_tensors_[0].GetName().c_str(), inputDims);
 
   cv::Mat in = input.img;
@@ -40,24 +39,21 @@ bool TrtGeneralSeg::Process(const PredictorInput input) {
   output_tensors_[0].To(Device::CPU, stream_);
 }
 
-bool TrtGeneralSeg::GetRes(SegPredictorOutput& res) {
+bool TrtGeneralCls::GetRes(ClsPredictorOutput& res) {
   cudaStreamSynchronize(stream_);
-  int64_t* h_out1 = static_cast<int64_t*>(output_tensors_[0].HostData());
-
-  res.labelMap = cv::Mat(output_tensors_[0].GetDims().d[2],
-                         output_tensors_[0].GetDims().d[3], CV_8UC1, h_out1);
-  //   int maxid = 0;
-  //   for (int i = 0; i < output_tensors_[0].GetEleNum(); ++i) {
-  //     if (h_out1[i] > h_out1[maxid]) {
-  //       maxid = i;
-  //     }
-  //   }
-  //   res.id = maxid;
-  //   res.score = h_out1[maxid];
+  float* h_out1 = static_cast<float*>(output_tensors_[0].HostData());
+  int maxid = 0;
+  for (int i = 0; i < output_tensors_[0].GetEleNum(); ++i) {
+    if (h_out1[i] > h_out1[maxid]) {
+      maxid = i;
+    }
+  }
+  res.id = maxid;
+  res.score = h_out1[maxid];
   return true;
 }
 
-bool TrtGeneralSeg::PreProcess(cv::Mat& img) {
+bool TrtGeneralCls::PreProcess(cv::Mat& img) {
   cv::resize(img, img,
              {
                  config.opt.input_opt.width,
@@ -66,7 +62,7 @@ bool TrtGeneralSeg::PreProcess(cv::Mat& img) {
   cv::cvtColor(img, img, cv::COLOR_BGR2RGB);
   return false;
 }
-bool TrtGeneralSeg::BlobFromImg(const cv::Mat& img, float* blob) {
+bool TrtGeneralCls::BlobFromImg(const cv::Mat& img, float* blob) {
   int channels = 3;
   int img_h = img.rows;
   int img_w = img.cols;
@@ -83,5 +79,5 @@ bool TrtGeneralSeg::BlobFromImg(const cv::Mat& img, float* blob) {
   }
   return true;
 }
-REGISTER_TRTMODEL("TRT_GeneralSeg", TrtGeneralSeg);
+REGISTER_TRTMODEL("TRT_GeneralCls", TrtGeneralCls);
 }  // namespace SHDeploy
