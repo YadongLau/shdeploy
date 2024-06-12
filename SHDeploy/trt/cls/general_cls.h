@@ -13,7 +13,7 @@ class TrtGeneralCls : public TrtBackendImpl {
  private:
   bool PreProcess(cv::Mat& img);
   bool BlobFromImg(const cv::Mat& img, float* blob);
-  TrtClsYamlParser config;
+  TrtClsYamlParser config_;
 };
 
 }  // namespace SHDeploy

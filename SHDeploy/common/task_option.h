@@ -92,7 +92,7 @@ class BaseYamlParser {
     try {
       config = YAML::LoadFile(yaml_path);
     } catch (const YAML::Exception& e) {
-      SHDASSERT(false, "Error loading YAML file: %s", yaml_path);
+      SHDASSERT(false, "Error loading YAML file: %s", yaml_path.c_str());
     }
   }
   YAML::Node GetConfig() { return config; }

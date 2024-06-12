@@ -13,7 +13,9 @@ class TrtGeneralSeg : public TrtBackendImpl {
  private:
   bool PreProcess(cv::Mat& img);
   bool BlobFromImg(const cv::Mat& img, float* blob);
-  TrtSegYamlParser config;
+  TrtSegYamlParser config_;
+  std::vector<std::pair<int, int>> input_shape_list_;
+  float threshold_ = 0.5f;
 };
 
 }  // namespace SHDeploy

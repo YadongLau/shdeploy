@@ -101,20 +101,20 @@ ErrorInfo Mat2Bitmap(cv::Mat image, System::Drawing::Bitmap ^ % output) {
     cv::cvtColor(temp, temp, cv::COLOR_GRAY2BGR);
   }
 
-  System::Drawing::Bitmap ^ bitmap = gcnew System::Drawing::Bitmap(
+  output = gcnew System::Drawing::Bitmap(
       temp.cols, temp.rows,
       System::Drawing::Imaging::PixelFormat::Format24bppRgb);
 
-  System::Drawing::Imaging::BitmapData ^ bmpData = bitmap->LockBits(
-      System::Drawing::Rectangle(0, 0, bitmap->Width, bitmap->Height),
-      System::Drawing::Imaging::ImageLockMode::ReadWrite, bitmap->PixelFormat);
+  System::Drawing::Imaging::BitmapData ^ bmpData = output->LockBits(
+      System::Drawing::Rectangle(0, 0, output->Width, output->Height),
+      System::Drawing::Imaging::ImageLockMode::ReadWrite, output->PixelFormat);
 
   memcpy((char *)bmpData->Scan0.ToPointer(), temp.data,
          temp.rows * temp.cols * temp.channels());
   temp.release();
   temp.deallocate();
 
-  bitmap->UnlockBits(bmpData);
+  output->UnlockBits(bmpData);
   return ErrorInfo::SUCCESS;
 }
 
@@ -127,7 +127,7 @@ ErrorInfo Mat2Bitmap(cv::Mat image, System::Drawing::Bitmap ^ % output) {
 // ErrorInfo SHBasePredictor::GetVerbose() { return ErrorInfo(); }
 
 ErrorInfo SHCLSPredictor::Process(System::Drawing::Bitmap ^ input,
-                                  ClsPredictorOutput ^ % res, float threshold) {
+                                  ClsPredictorOutput ^ % res) {
   cv::Mat dst;
   System::Drawing::Imaging::BitmapData ^ bitmapData;
   auto convert_status = BitMap2Mat(input, bitmapData, dst);
@@ -137,7 +137,6 @@ ErrorInfo SHCLSPredictor::Process(System::Drawing::Bitmap ^ input,
   SHDeploy::PredictorInput pre_input;
   SHDeploy::ClsPredictorOutput pre_res;
   pre_input.img = dst;
-  pre_input.score_threshold = threshold;
   if (!predictor_ptr_->Process(pre_input)) {
     return ErrorInfo::FAILED_MODEL_INFER;
   }
@@ -150,18 +149,19 @@ ErrorInfo SHCLSPredictor::Process(System::Drawing::Bitmap ^ input,
   return ErrorInfo::SUCCESS;
 }
 
-ErrorInfo SHCLSPredictor::Process(byte *input, int width, int height,
-                                  int channels, ClsPredictorOutput ^ % res,
-                                  float threshold) {
+ErrorInfo SHCLSPredictor::Process(array<System::Byte> ^ input, int width,
+                                  int height, int channels,
+                                  ClsPredictorOutput ^ % res) {
   cv::Mat dst;
-  auto convert_status = Byte2Mat(input, width, height, channels, dst);
+  pin_ptr<Byte> pinned = &input[0];
+  Byte *input_ptr = pinned;
+  auto convert_status = Byte2Mat(input_ptr, width, height, channels, dst);
   if (convert_status != ErrorInfo::SUCCESS) {
     return convert_status;
   }
   SHDeploy::PredictorInput pre_input;
   SHDeploy::ClsPredictorOutput pre_res;
   pre_input.img = dst;
-  pre_input.score_threshold = threshold;
   if (!predictor_ptr_->Process(pre_input)) {
     return ErrorInfo::FAILED_MODEL_INFER;
   }
@@ -175,6 +175,7 @@ ErrorInfo SHCLSPredictor::Process(byte *input, int width, int height,
 
 ErrorInfo SHDetPredictor::Process(System::Drawing::Bitmap ^ input,
                                   DetPredictorOutput ^ % res) {
+  res->instances->Clear();
   cv::Mat dst;
   System::Drawing::Imaging::BitmapData ^ bitmapData;
   auto convert_status = BitMap2Mat(input, bitmapData, dst);
@@ -190,9 +191,6 @@ ErrorInfo SHDetPredictor::Process(System::Drawing::Bitmap ^ input,
   if (!predictor_ptr_->GetRes(pre_res)) {
     return ErrorInfo::FAILED_GET_RESULT;
   }
-  res->instances = gcnew System::Collections::Generic::List<DetInstance ^>(
-      pre_res.instances.size());
-  res->instances->Clear();
   for (auto &dInstance : pre_res.instances) {
     DetInstance ^ det_instance = gcnew DetInstance();
     det_instance->id = dInstance.id;
@@ -208,10 +206,14 @@ ErrorInfo SHDetPredictor::Process(System::Drawing::Bitmap ^ input,
   return ErrorInfo::SUCCESS;
 }
 
-ErrorInfo SHDetPredictor::Process(byte *input, int width, int height,
-                                  int channels, DetPredictorOutput ^ % res) {
+ErrorInfo SHDetPredictor::Process(array<System::Byte> ^ input, int width,
+                                  int height, int channels,
+                                  DetPredictorOutput ^ % res) {
+  res->instances->Clear();
   cv::Mat dst;
-  auto convert_status = Byte2Mat(input, width, height, channels, dst);
+  pin_ptr<Byte> pinned = &input[0];
+  Byte *input_ptr = pinned;
+  auto convert_status = Byte2Mat(input_ptr, width, height, channels, dst);
   if (convert_status != ErrorInfo::SUCCESS) {
     return convert_status;
   }
@@ -224,9 +226,6 @@ ErrorInfo SHDetPredictor::Process(byte *input, int width, int height,
   if (!predictor_ptr_->GetRes(pre_res)) {
     return ErrorInfo::FAILED_GET_RESULT;
   }
-  res->instances = gcnew System::Collections::Generic::List<DetInstance ^>(
-      pre_res.instances.size());
-  res->instances->Clear();
   for (auto &dInstance : pre_res.instances) {
     DetInstance ^ det_instance = gcnew DetInstance();
     det_instance->id = dInstance.id;
@@ -243,6 +242,7 @@ ErrorInfo SHDetPredictor::Process(byte *input, int width, int height,
 
 ErrorInfo SHSegPredictor::Process(System::Drawing::Bitmap ^ input,
                                   SegPredictorOutput ^ % res, float threshold) {
+  res->mask->Clear();
   cv::Mat dst;
   System::Drawing::Imaging::BitmapData ^ bitmapData;
   auto convert_status = BitMap2Mat(input, bitmapData, dst);
@@ -259,17 +259,27 @@ ErrorInfo SHSegPredictor::Process(System::Drawing::Bitmap ^ input,
   if (!predictor_ptr_->GetRes(pre_res)) {
     return ErrorInfo::FAILED_GET_RESULT;
   }
-  Mat2Bitmap(pre_res.labelMap, res->mask);
+
+  for (int i = 0; i < pre_res.mask.size(); i++) {
+    System::Drawing::Bitmap ^ temp_mask;
+    Mat2Bitmap(pre_res.mask[i], temp_mask);
+    res->mask->Add(temp_mask);
+  }
+
   input->UnlockBits(bitmapData);
 
   return ErrorInfo::SUCCESS;
 }
 
-ErrorInfo SHSegPredictor::Process(byte *input, int width, int height,
-                                  int channels, SegPredictorOutput ^ % res,
-                                  float threshold) {
+ErrorInfo SHSegPredictor::Process(array<System::Byte> ^ input, int width,
+                                  int height, int channels,
+                                  SegPredictorOutput ^ % res, float threshold) {
+  res->mask->Clear();
   cv::Mat dst;
-  auto convert_status = Byte2Mat(input, width, height, channels, dst);
+  pin_ptr<Byte> pinned = &input[0];
+  Byte *input_ptr = pinned;
+  auto convert_status = Byte2Mat(input_ptr, width, height, channels, dst);
+
   if (convert_status != ErrorInfo::SUCCESS) {
     return convert_status;
   }
@@ -283,57 +293,87 @@ ErrorInfo SHSegPredictor::Process(byte *input, int width, int height,
   if (!predictor_ptr_->GetRes(pre_res)) {
     return ErrorInfo::FAILED_GET_RESULT;
   }
-  Mat2Bitmap(pre_res.labelMap, res->mask);
+  for (int i = 0; i < pre_res.mask.size(); i++) {
+    System::Drawing::Bitmap ^ temp_mask;
+    Mat2Bitmap(pre_res.mask[i], temp_mask);
+    res->mask->Add(temp_mask);
+  }
 
   return ErrorInfo::SUCCESS;
 }
 
-// ErrorInfo SHInsSegPredictor::Process(System::Drawing::Bitmap ^ input,
-//                                      InsSegPredictorOutput ^ % res,
-//                                      float threshold) {
-//   cv::Mat dst;
-//   auto convert_status = BitMap2Mat(input, dst);
-//   if (convert_status != ErrorInfo::SUCCESS) {
-//     return convert_status;
-//   }
-//   SHDeploy::PredictorInput pre_input;
-//   SHDeploy::ClsPredictorOutput pre_res;
-//   pre_input.img = dst;
-//   pre_input.score_threshold = threshold;
-//   if (!predictor_ptr_->Process(pre_input)) {
-//     return ErrorInfo::FAILED_MODEL_INFER;
-//   }
-//   if (!predictor_ptr_->GetRes(pre_res)) {
-//     return ErrorInfo::FAILED_GET_RESULT;
-//   }
-//   res->id = pre_res.id;
-//   res->score = pre_res.score;
-//   return ErrorInfo::SUCCESS;
-// }
+ErrorInfo SHInsSegPredictor::Process(System::Drawing::Bitmap ^ input,
+                                     InsSegPredictorOutput ^ % res,
+                                     float threshold) {
+  res->instances->Clear();
+  cv::Mat dst;
+  System::Drawing::Imaging::BitmapData ^ bitmapData;
+  auto convert_status = BitMap2Mat(input, bitmapData, dst);
+  if (convert_status != ErrorInfo::SUCCESS) {
+    return convert_status;
+  }
+  SHDeploy::PredictorInput pre_input;
+  SHDeploy::InsSegPredictiorOutput pre_res;
+  pre_input.img = dst;
+  pre_input.score_threshold = threshold;
+  if (!predictor_ptr_->Process(pre_input)) {
+    return ErrorInfo::FAILED_MODEL_INFER;
+  }
+  if (!predictor_ptr_->GetRes(pre_res)) {
+    return ErrorInfo::FAILED_GET_RESULT;
+  }
+  for (auto &dInstance : pre_res.instances) {
+    InsSegInstance ^ det_instance = gcnew InsSegInstance();
+    det_instance->id = dInstance.id;
+    det_instance->score = dInstance.score;
+    det_instance->x = dInstance.x;
+    det_instance->y = dInstance.y;
+    det_instance->w = dInstance.w;
+    det_instance->h = dInstance.h;
+    Mat2Bitmap(dInstance.mask, det_instance->mask);
+    res->instances->Add(det_instance);
+  }
+  input->UnlockBits(bitmapData);
 
-// ErrorInfo SHInsSegPredictor::Process(byte *input, int width, int height,
-//                                      int channels,
-//                                      InsSegPredictorOutput ^ % res,
-//                                      float threshold) {
-// cv::Mat dst;
-// auto convert_status = Byte2Mat(input, width, height, channels, dst);
-// if (convert_status != ErrorInfo::SUCCESS) {
-//   return convert_status;
-// }
-// SHDeploy::PredictorInput pre_input;
-// SHDeploy::ClsPredictorOutput pre_res;
-// pre_input.img = dst;
-// pre_input.score_threshold = threshold;
-// if (!predictor_ptr_->Process(pre_input)) {
-//   return ErrorInfo::FAILED_MODEL_INFER;
-// }
-// if (!predictor_ptr_->GetRes(pre_res)) {
-//   return ErrorInfo::FAILED_GET_RESULT;
-// }
-// res->id = pre_res.id;
-// res->score = pre_res.score;
-// return ErrorInfo::SUCCESS;
-// }
+  return ErrorInfo::SUCCESS;
+}
+
+ErrorInfo SHInsSegPredictor::Process(array<System::Byte> ^ input, int width,
+                                     int height, int channels,
+                                     InsSegPredictorOutput ^ % res,
+                                     float threshold) {
+  res->instances->Clear();
+  cv::Mat dst;
+  pin_ptr<Byte> pinned = &input[0];
+  Byte *input_ptr = pinned;
+  auto convert_status = Byte2Mat(input_ptr, width, height, channels, dst);
+  if (convert_status != ErrorInfo::SUCCESS) {
+    return convert_status;
+  }
+  SHDeploy::PredictorInput pre_input;
+  SHDeploy::InsSegPredictiorOutput pre_res;
+  pre_input.img = dst;
+  pre_input.score_threshold = threshold;
+  if (!predictor_ptr_->Process(pre_input)) {
+    return ErrorInfo::FAILED_MODEL_INFER;
+  }
+  if (!predictor_ptr_->GetRes(pre_res)) {
+    return ErrorInfo::FAILED_GET_RESULT;
+  }
+  for (auto &dInstance : pre_res.instances) {
+    InsSegInstance ^ det_instance = gcnew InsSegInstance();
+    det_instance->id = dInstance.id;
+    det_instance->score = dInstance.score;
+    det_instance->x = dInstance.x;
+    det_instance->y = dInstance.y;
+    det_instance->w = dInstance.w;
+    det_instance->h = dInstance.h;
+    Mat2Bitmap(dInstance.mask, det_instance->mask);
+    res->instances->Add(det_instance);
+  }
+
+  return ErrorInfo::SUCCESS;
+}
 
 ErrorInfo SHBasePredictor::Setup(PredictorConfig ^ config) {
   SHDeploy::PredictorParam predictor_param;

@@ -45,20 +45,25 @@ bool TrtBackendImpl::LoadTrt(const std::string& model_path) {
 bool TrtBackendImpl::BuildEngine() {
   config_ = std::unique_ptr<nvinfer1::IBuilderConfig>(
       builder_->createBuilderConfig());
+  config_->setPreviewFeature(
+      nvinfer1::PreviewFeature::kDISABLE_EXTERNAL_TACTIC_SOURCES_FOR_CORE_0805,
+      0);
   if (trt_opt_.quant == TrtQuantType::FP16 &&
       !builder_->platformHasFastFp16()) {
     SHDWARNING
-        << "WARN: your platform has no fastFP16, will try to turn to TF32 Mode";
+        << "WARN: your platform has no fastFP16, will try to turn to TF32 Mode"
+        << std::endl;
     trt_opt_.quant = TrtQuantType::FP32;
   }
   if (trt_opt_.quant == TrtQuantType::FP16) {
-    SHDINFO << "Build with FP16 Mode";
+    SHDINFO << "Build with FP16 Mode" << std::endl;
     config_->setFlag(nvinfer1::BuilderFlag::kFP16);
   } else {
     if (!builder_->platformHasTf32()) {
-      SHDWARNING << "WARN: your platform has no TF32, will turn to Normal Mode";
+      SHDWARNING << "WARN: your platform has no TF32, will turn to Normal Mode"
+                 << std::endl;
     } else {
-      SHDINFO << "Build with TF32 Mode";
+      SHDINFO << "Build with TF32 Mode" << std::endl;
       config_->setFlag(nvinfer1::BuilderFlag::kTF32);
     }
   }
@@ -95,6 +100,8 @@ bool TrtBackendImpl::SaveTrtSerialized(const std::string& model_path) {
 }
 
 bool TrtBackendImpl::InitIO() {
+  input_tensors_.clear();
+  output_tensors_.clear();
   auto num_binds = engine_->getNbBindings();
   for (auto i = 0; i < num_binds; i++) {
     std::string name = std::string(engine_->getBindingName(i));
@@ -102,12 +109,12 @@ bool TrtBackendImpl::InitIO() {
     auto t_dim = engine_->getBindingDimensions(i);
     if (engine_->bindingIsInput(i)) {
       input_tensors_.emplace_back(std::move(TrtTensor(name, t_dim, t_dtype)));
-      std::cout << input_tensors_.back().String() << std::endl;
-      std::cout << engine_->getBindingFormatDesc(i) << std::endl;
+      // SHDINFO << input_tensors_.back().String() << std::endl;
+      // SHDINFO << engine_->getBindingFormatDesc(i) << std::endl;
     } else {
       output_tensors_.emplace_back(std::move(TrtTensor(name, t_dim, t_dtype)));
-      std::cout << output_tensors_.back().String() << std::endl;
-      std::cout << engine_->getBindingFormatDesc(i) << std::endl;
+      // SHDINFO << output_tensors_.back().String() << std::endl;
+      // SHDINFO << engine_->getBindingFormatDesc(i) << std::endl;
     }
   }
   return true;

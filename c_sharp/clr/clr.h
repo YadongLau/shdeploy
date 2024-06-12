@@ -22,10 +22,10 @@ ref class SHBasePredictor {
 public
 ref class SHCLSPredictor : public SHBasePredictor {
  public:
-  ErrorInfo Process(System::Drawing::Bitmap ^ input, ClsPredictorOutput ^ % res,
-                    float threshold);
-  ErrorInfo Process(byte *input, int width, int height, int channels,
-                    ClsPredictorOutput ^ % res, float threshold);
+  ErrorInfo Process(System::Drawing::Bitmap ^ input,
+                    ClsPredictorOutput ^ % res);
+  ErrorInfo Process(array<System::Byte> ^ input, int width, int height,
+                    int channels, ClsPredictorOutput ^ % res);
 };
 
 public
@@ -33,8 +33,8 @@ ref class SHDetPredictor : public SHBasePredictor {
  public:
   ErrorInfo Process(System::Drawing::Bitmap ^ input,
                     DetPredictorOutput ^ % res);
-  ErrorInfo Process(byte *input, int width, int height, int channels,
-                    DetPredictorOutput ^ % res);
+  ErrorInfo Process(array<System::Byte> ^ input, int width, int height,
+                    int channels, DetPredictorOutput ^ % res);
 };
 
 public
@@ -42,18 +42,19 @@ ref class SHSegPredictor : public SHBasePredictor {
  public:
   ErrorInfo Process(System::Drawing::Bitmap ^ input, SegPredictorOutput ^ % res,
                     float threshold);
-  ErrorInfo Process(byte *input, int width, int height, int channels,
-                    SegPredictorOutput ^ % res, float threshold);
+  ErrorInfo Process(array<System::Byte> ^ input, int width, int height,
+                    int channels, SegPredictorOutput ^ % res, float threshold);
 };
 
-// public
-// ref class SHInsSegPredictor : public SHBasePredictor {
-//  public:
-//   ErrorInfo Process(System::Drawing::Bitmap ^ input,
-//                     InsSegPredictorOutput ^ % res, float threshold);
-//   ErrorInfo Process(byte *input, int width, int height, int channels,
-//                     InsSegPredictorOutput ^ % res, float threshold);
-// };
+public
+ref class SHInsSegPredictor : public SHBasePredictor {
+ public:
+  ErrorInfo Process(System::Drawing::Bitmap ^ input,
+                    InsSegPredictorOutput ^ % res, float threshold);
+  ErrorInfo Process(array<System::Byte> ^ input, int width, int height,
+                    int channels, InsSegPredictorOutput ^ % res,
+                    float threshold);
+};
 }  // namespace SHDeployCS
 
 #endif  // CLR_H

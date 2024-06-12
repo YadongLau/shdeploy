@@ -33,7 +33,7 @@ namespace SHDeploy {
     int n = std::snprintf(nullptr, 0, format, ##__VA_ARGS__);   \
     std::vector<char> buffer(n + 1);                            \
     std::snprintf(buffer.data(), n + 1, format, ##__VA_ARGS__); \
-    SHDERROR << buffer.data() << std::endl;                     \
+    SHDERROR << buffer.data();                                  \
     std::abort();                                               \
   }
 class LogExecute {
@@ -44,7 +44,6 @@ class LogExecute {
     static LogExecute instance;
     return instance;
   }
-  LogExecute();
   template <typename T>
   LogExecute &operator<<(const T &val) {
 #ifdef ENABLE_EXECUTE_LOG
@@ -60,6 +59,8 @@ class LogExecute {
   ~LogExecute();
 
  private:
+  LogExecute();
+
   std::shared_ptr<spdlog::logger> console_logger_;
   std::shared_ptr<spdlog::logger> file_logger_;
   std::string line_;

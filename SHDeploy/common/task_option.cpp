@@ -7,11 +7,7 @@ void ClsYamlParser::Parse() {
   const YAML::Node& model_node = GetConfig()["model"];
   SHDASSERT(model_node["class_num"],
             "Missing 'model: class_num' configuration");
-  SHDASSERT(model_node["threshold"],
-            "Missing 'model: threshold' configuration");
-
   this->task_opt.class_num = model_node["class_num"].as<int>();
-  this->task_opt.threshold = model_node["threshold"].as<float>();
 };
 void SegYamlParser::Parse() {
   this->ParseInputOption();

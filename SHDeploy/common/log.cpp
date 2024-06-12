@@ -7,7 +7,7 @@ SHDLogger::SHDLogger(const std::string &log_name, const std::string &file_path,
                      int max_file_size, int max_files) {
   logger_ =
       spdlog::rotating_logger_mt(log_name, file_path, max_file_size, max_files);
-  logger_->set_pattern("[%n]>%Y-%m-%d %H:%M:%S.%e [%P thread%t] : %v");
+  logger_->set_pattern("[%n]> [%l] %Y-%m-%d %H:%M:%S.%e [%P thread%t] : %v");
 }
 
 void SHDLogger::Info(const std::string &info) { logger_->info(info); }
@@ -18,17 +18,15 @@ LogExecute::LogExecute() {
   console_logger_ = spdlog::stdout_color_mt("console");
   file_logger_ = spdlog::basic_logger_st("excute", "logs/execute_log.txt");
   file_logger_->flush_on(spdlog::level::info);
-  console_logger_->set_pattern("%Y-%m-%d %H:%M:%S.%e [%P thread%t] : %v");
-  file_logger_->set_pattern("%Y-%m-%d %H:%M:%S.%e [%P thread%t] : %v");
+  console_logger_->flush_on(spdlog::level::info);
+  console_logger_->set_pattern("[%l] %Y-%m-%d %H:%M:%S.%e [thread%t] : %v");
+  file_logger_->set_pattern("[%l] %Y-%m-%d %H:%M:%S.%e [thread%t] : %v");
 }
 
 LogExecute &LogExecute::operator<<(std::ostream &(*os)(std::ostream &)) {
 #ifdef ENABLE_EXECUTE_LOG
   file_logger_->info(line_);
   console_logger_->info(line_);
-#else
-  line_ = "";
-  return *this;
 #endif
   line_ = "";
   return *this;

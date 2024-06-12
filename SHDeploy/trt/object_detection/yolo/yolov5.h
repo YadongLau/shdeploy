@@ -1,0 +1,28 @@
+#ifndef TRT_YOLOV5DET_H
+#define TRT_YOLOV5DET_H
+#include "SHDeploy/trt/trt_backend_impl.h"
+namespace SHDeploy {
+
+class TrtYOLOV5Det : public TrtBackendImpl {
+ public:
+  ~TrtYOLOV5Det(){};
+  bool SetUp(const PredictorParam& param);
+  bool Process(const PredictorInput input);
+  bool GetRes(DetPredictorOutput& res);
+
+ private:
+  bool PreProcess(cv::Mat& img);
+  bool BlobFromImg(const cv::Mat& img, float* blob);
+  bool NMSPlugin();
+  float LetterBox(const cv::Mat& image, cv::Mat& out_image,
+                  const cv::Size& new_shape = cv::Size(640, 640),
+                  int stride = 32,
+                  const cv::Scalar& color = cv::Scalar(114, 114, 114),
+                  bool fixed_shape = false, bool scale_up = true);
+  TrtDetYamlParser config_;
+  std::vector<std::pair<int, int>> input_shape_list_;
+  std::vector<float> scales_;
+};
+
+}  // namespace SHDeploy
+#endif

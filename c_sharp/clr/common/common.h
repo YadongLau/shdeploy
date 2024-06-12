@@ -56,12 +56,18 @@ ref struct DetInstance {
 public
 ref struct DetPredictorOutput {
   System::Collections::Generic::List<DetInstance ^> ^ instances;
+  DetPredictorOutput() {
+    instances = gcnew System::Collections::Generic::List<DetInstance ^>;
+  }
 };
 
 // 分割输出
 public
 ref struct SegPredictorOutput {
-  System::Drawing::Bitmap ^ mask;
+  System::Collections::Generic::List<System::Drawing::Bitmap ^> ^ mask;
+  SegPredictorOutput() {
+    mask = gcnew System::Collections::Generic::List<System::Drawing::Bitmap ^>;
+  }
 };
 
 public
@@ -71,6 +77,7 @@ ref struct InsSegInstance {
   int y;
   int w;
   int h;
+  float score;
   System::Drawing::Bitmap ^ mask;
 };
 
@@ -78,6 +85,9 @@ ref struct InsSegInstance {
 public
 ref struct InsSegPredictorOutput {
   System::Collections::Generic::List<InsSegInstance ^> ^ instances;
+  InsSegPredictorOutput() {
+    instances = gcnew System::Collections::Generic::List<InsSegInstance ^>;
+  }
 };
 }  // namespace SHDeployCS
 #endif  // CLR_COMMON_H

@@ -52,6 +52,7 @@ std::string TrtTensor::String() {
   for (int i = 0; i < dims_.nbDims; i++) {
     str += std::to_string(dims_.d[i]) + " ";
   }
+  str += "\n";
   str += "min_batch_size :" + std::to_string(min_batch_size_) + "\n";
   str += "opt_batch_size :" + std::to_string(opt_batch_size_) + "\n";
   str += "max_batch_size :" + std::to_string(max_batch_size_) + "\n";

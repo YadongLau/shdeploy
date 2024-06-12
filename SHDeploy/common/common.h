@@ -5,8 +5,7 @@
 #include "utils.h"
 
 namespace SHDeploy {
-
-SHDEPLOY_DECL struct PredictorParam {
+struct PredictorParam {
   std::string model_name = "";
   std::vector<std::string> model_path;
   std::vector<std::string> config_path;
@@ -15,26 +14,26 @@ SHDEPLOY_DECL struct PredictorParam {
  the performance misalignment of between multi size batch infer and single
  is inevitable
 */
-SHDEPLOY_DECL struct PredictorBatchInput {
+struct PredictorBatchInput {
   std::vector<cv::Mat> imgs;
   float score_threshold = 0.5;
 };
 
-SHDEPLOY_DECL struct PredictorInput {
+struct PredictorInput {
   cv::Mat img;
   float score_threshold = 0.5;
 };
 
-SHDEPLOY_DECL struct BatchPredictorInput {
+struct BatchPredictorInput {
   std::vector<cv::Mat> img;
   float score_threshold = 0.5;
 };
 
-SHDEPLOY_DECL struct ClsPredictorOutput {
+struct ClsPredictorOutput {
   int id;
   float score;
 };
-SHDEPLOY_DECL struct DetInstance {
+struct DetInstance {
   int id;
   float score;
   int x;
@@ -42,7 +41,7 @@ SHDEPLOY_DECL struct DetInstance {
   int w;
   int h;
 };
-SHDEPLOY_DECL struct InsSegInstance {
+struct InsSegInstance {
   int id;
   float score;
   int x;
@@ -51,14 +50,13 @@ SHDEPLOY_DECL struct InsSegInstance {
   int h;
   cv::Mat mask;
 };
-SHDEPLOY_DECL struct SegPredictorOutput {
-  cv::Mat labelMap;
-  cv::Mat scoreMap;
+struct SegPredictorOutput {
+  std::vector<cv::Mat> mask;
 };
-SHDEPLOY_DECL struct DetPredictorOutput {
+struct DetPredictorOutput {
   std::vector<DetInstance> instances;
 };
-SHDEPLOY_DECL struct InsSegPredictiorOutput {
+struct InsSegPredictiorOutput {
   std::vector<InsSegInstance> instances;
 };
 

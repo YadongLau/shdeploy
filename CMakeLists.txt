@@ -42,7 +42,7 @@ file(GLOB_RECURSE  SRC_COMMON ${PROJECT_SOURCE_DIR}/SHDeploy/*.cpp)
 list(APPEND SRC_ALL ${SRC_COMMON})
 find_package(spdlog CONFIG REQUIRED)
 find_package(yaml-cpp CONFIG REQUIRED)
-
+find_package(OpenMP REQUIRED)
 include_directories("D:/workspace/env/opencv-4.8.0/opencv-4.8.0/build/install/include")
 include_directories("D:/workspace/env/opencv-4.8.0/opencv-4.8.0/build/install/include/opencv2")
 file(GLOB OpenCV_LIBS "D:/workspace/env/opencv-4.8.0/opencv-4.8.0/build/install/x64/vc16/lib/*.lib")
@@ -68,7 +68,7 @@ endif()
 
 add_executable(SHDeploy_EXE ${PROJECT_SOURCE_DIR}/test/logtest.cpp ${SRC_ALL})
 
-target_link_libraries(SHDeploy_EXE  ${LIB_ALL} ${OpenCV_LIBS} yaml-cpp::yaml-cpp spdlog::spdlog cudart)
+target_link_libraries(SHDeploy_EXE  ${LIB_ALL} ${OpenCV_LIBS} yaml-cpp::yaml-cpp spdlog::spdlog OpenMP::OpenMP_CXX cudart)
 set_target_properties (
         SHDeploy_EXE
         PROPERTIES

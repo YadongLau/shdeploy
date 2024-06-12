@@ -9,9 +9,12 @@ class SHDEPLOY_DECL SHDeployInfer {
  public:
   SHDeployInfer();
   ~SHDeployInfer();
+  // 初始化
   bool SetUp(const PredictorParam& param);
+  // 推理
   bool Process(const PredictorInput input);
   bool Process(const BatchPredictorInput batch_input);
+  // 获取结果
   bool GetRes(ClsPredictorOutput& res);
   bool GetRes(SegPredictorOutput& res);
   bool GetRes(DetPredictorOutput& res);
@@ -27,7 +30,7 @@ class SHDEPLOY_DECL SHDeployInfer {
 
  private:
   class SHDeployInferImpl_;
-  std::unique_ptr<SHDeployInferImpl_> sdpInfer_impl_ptr_ = nullptr;
+  std::unique_ptr<SHDeployInferImpl_> impl_ptr_ = nullptr;
 };
 }  // namespace SHDeploy
 #endif  // SHDEPLOY_INFER_H

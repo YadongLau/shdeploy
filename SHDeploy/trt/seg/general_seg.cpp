@@ -3,8 +3,8 @@
 namespace SHDeploy {
 
 bool TrtGeneralSeg::SetUp(const PredictorParam& param) {
-  config = TrtSegYamlParser(param.config_path[0]);
-  trt_opt_ = config.trt_opt;
+  config_ = TrtSegYamlParser(param.config_path[0]);
+  trt_opt_ = config_.trt_opt;
   const std::string model_path = param.model_path[0];
   const char* model_postfix = strrchr(model_path.c_str(), '.');
   std::string model_postfix_str(model_postfix);
@@ -20,11 +20,15 @@ bool TrtGeneralSeg::SetUp(const PredictorParam& param) {
 }
 
 bool TrtGeneralSeg::Process(const PredictorInput input) {
-  nvinfer1::Dims4 inputDims = {1, 3, config.opt.input_opt.height,
-                               config.opt.input_opt.width};
+  nvinfer1::Dims4 inputDims = {
+      input_tensors_[0].GetDims().d[0], input_tensors_[0].GetDims().d[1],
+      input_tensors_[0].GetDims().d[2], input_tensors_[0].GetDims().d[3]};
   context_->setInputShape(input_tensors_[0].GetName().c_str(), inputDims);
-
+  input_shape_list_.clear();
   cv::Mat in = input.img;
+  threshold_ = input.score_threshold;
+  input_shape_list_.emplace_back(
+      std::pair<int, int>(input.img.rows, input.img.cols));
   PreProcess(in);
   BlobFromImg(in, (float*)input_tensors_[0].HostData());
 
@@ -42,26 +46,31 @@ bool TrtGeneralSeg::Process(const PredictorInput input) {
 
 bool TrtGeneralSeg::GetRes(SegPredictorOutput& res) {
   cudaStreamSynchronize(stream_);
-  int64_t* h_out1 = static_cast<int64_t*>(output_tensors_[0].HostData());
+  float* h_out1 = static_cast<float*>(output_tensors_[0].HostData());
+  int class_num = output_tensors_[0].GetDims().d[1];
 
-  res.labelMap = cv::Mat(output_tensors_[0].GetDims().d[2],
-                         output_tensors_[0].GetDims().d[3], CV_8UC1, h_out1);
-  //   int maxid = 0;
-  //   for (int i = 0; i < output_tensors_[0].GetEleNum(); ++i) {
-  //     if (h_out1[i] > h_out1[maxid]) {
-  //       maxid = i;
-  //     }
-  //   }
-  //   res.id = maxid;
-  //   res.score = h_out1[maxid];
+  int det_w = output_tensors_[0].GetDims().d[3];
+  int det_h = output_tensors_[0].GetDims().d[2];
+  int ori_w = input_shape_list_[0].second;
+  int ori_h = input_shape_list_[0].first;
+  res.mask.resize(class_num);
+#pragma omp parallel for
+  for (int c = 0; c < class_num; c++) {
+    res.mask[c] =
+        (cv::Mat(det_h, det_w, CV_32FC1, h_out1 + c * det_h * det_w) > 0.5) /
+        255;
+    res.mask[c].convertTo(res.mask[c], CV_8UC1);
+    cv::resize(res.mask[c], res.mask[c], {ori_w, ori_h}, 0, 0,
+               cv::INTER_NEAREST);
+  }
   return true;
 }
 
 bool TrtGeneralSeg::PreProcess(cv::Mat& img) {
   cv::resize(img, img,
              {
-                 config.opt.input_opt.width,
-                 config.opt.input_opt.height,
+                 config_.opt.input_opt.width,
+                 config_.opt.input_opt.height,
              });
   cv::cvtColor(img, img, cv::COLOR_BGR2RGB);
   return false;
@@ -76,8 +85,8 @@ bool TrtGeneralSeg::BlobFromImg(const cv::Mat& img, float* blob) {
       for (size_t w = 0; w < img_w; w++) {
         blob[c * img_w * img_h + h * img_w + w] =
             (((float)img.at<cv::Vec3b>(h, w)[c] / 255.0) -
-             config.opt.input_opt.means[c]) /
-            config.opt.input_opt.stds[c];
+             config_.opt.input_opt.means[c]) /
+            config_.opt.input_opt.stds[c];
       }
     }
   }

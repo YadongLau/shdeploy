@@ -3,8 +3,8 @@
 namespace SHDeploy {
 
 bool TrtGeneralCls::SetUp(const PredictorParam& param) {
-  config = TrtClsYamlParser(param.config_path[0]);
-  trt_opt_ = config.trt_opt;
+  config_ = TrtClsYamlParser(param.config_path[0]);
+  trt_opt_ = config_.trt_opt;
   const std::string model_path = param.model_path[0];
   const char* model_postfix = strrchr(model_path.c_str(), '.');
   std::string model_postfix_str(model_postfix);
@@ -20,7 +20,9 @@ bool TrtGeneralCls::SetUp(const PredictorParam& param) {
 }
 
 bool TrtGeneralCls::Process(const PredictorInput input) {
-  nvinfer1::Dims4 inputDims = {1, 3, 224, 224};
+  nvinfer1::Dims4 inputDims = {
+      input_tensors_[0].GetDims().d[0], input_tensors_[0].GetDims().d[1],
+      input_tensors_[0].GetDims().d[2], input_tensors_[0].GetDims().d[3]};
   context_->setInputShape(input_tensors_[0].GetName().c_str(), inputDims);
 
   cv::Mat in = input.img;
@@ -56,8 +58,8 @@ bool TrtGeneralCls::GetRes(ClsPredictorOutput& res) {
 bool TrtGeneralCls::PreProcess(cv::Mat& img) {
   cv::resize(img, img,
              {
-                 config.opt.input_opt.width,
-                 config.opt.input_opt.height,
+                 config_.opt.input_opt.width,
+                 config_.opt.input_opt.height,
              });
   cv::cvtColor(img, img, cv::COLOR_BGR2RGB);
   return false;
@@ -72,8 +74,8 @@ bool TrtGeneralCls::BlobFromImg(const cv::Mat& img, float* blob) {
       for (size_t w = 0; w < img_w; w++) {
         blob[c * img_w * img_h + h * img_w + w] =
             (((float)img.at<cv::Vec3b>(h, w)[c] / 255.0) -
-             config.opt.input_opt.means[c]) /
-            config.opt.input_opt.stds[c];
+             config_.opt.input_opt.means[c]) /
+            config_.opt.input_opt.stds[c];
       }
     }
   }
