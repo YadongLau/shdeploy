@@ -89,8 +89,8 @@ SHDeploy深度学习高性能部署工具库是一个专为深度学习模型推
 
 ## C++ 接口与调用示例
 
-[C++ 接口与调用示例](./doc/C++#SDK_doc.md.md)
+[C++ 接口与调用示例](./doc/CPP_SDK_doc.md)
 
 ## C# 接口与调用示例
 
-[C# 接口与调用示例](./doc/C#SDK_doc.md)
+[C# 接口与调用示例](./doc/C_sharp_SDK_doc.md)
