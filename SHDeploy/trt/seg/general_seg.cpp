@@ -56,9 +56,9 @@ bool TrtGeneralSeg::GetRes(SegPredictorOutput& res) {
   res.mask.resize(class_num);
 #pragma omp parallel for
   for (int c = 0; c < class_num; c++) {
-    res.mask[c] =
-        (cv::Mat(det_h, det_w, CV_32FC1, h_out1 + c * det_h * det_w) > 0.5) /
-        255;
+    res.mask[c] = (cv::Mat(det_h, det_w, CV_32FC1, h_out1 + c * det_h * det_w) >
+                   threshold_) /
+                  255;
     res.mask[c].convertTo(res.mask[c], CV_8UC1);
     cv::resize(res.mask[c], res.mask[c], {ori_w, ori_h}, 0, 0,
                cv::INTER_NEAREST);
