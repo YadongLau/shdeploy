@@ -36,6 +36,10 @@ ErrorInfo BitMap2Mat(System::Drawing::Bitmap ^ image,
              System::Drawing::Imaging::PixelFormat::Format32bppArgb) {
     channel = 4;
     imgtype = CV_8UC4;
+  } else if (image->PixelFormat ==
+             System::Drawing::Imaging::PixelFormat::Format32bppRgb) {
+    channel = 3;
+    imgtype = CV_8UC3;
   } else {
     return ErrorInfo::FAILED_DATA_FORMAT;
   }
