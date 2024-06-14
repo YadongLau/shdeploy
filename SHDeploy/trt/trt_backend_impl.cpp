@@ -80,6 +80,8 @@ bool TrtBackendImpl::BuildEngine() {
   auto profile = builder_->createOptimizationProfile();
   engine_ = std::shared_ptr<nvinfer1::ICudaEngine>(
       builder_->buildEngineWithConfig(*network_, *config_));
+  context_ = std::unique_ptr<nvinfer1::IExecutionContext>(
+      engine_->createExecutionContext());
   return true;
 }
 
