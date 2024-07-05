@@ -1,5 +1,5 @@
-#ifndef TRTBACKEDN_H
-#define TRTBACKEDN_H
+#ifndef TRT_BACKEDN_H
+#define TRT_BACKEDN_H
 #include <memory>
 
 #include "SHDeploy/shdeploy_infer_impl.h"
@@ -28,4 +28,4 @@ class TrtBackend : public SHDeployInferImpl {
 };
 
 }  // namespace SHDeploy
-#endif  // TRTBACKEDN_H
+#endif  // TRT_BACKEDN_H

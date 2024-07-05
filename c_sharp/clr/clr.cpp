@@ -102,12 +102,16 @@ ErrorInfo Mat2Bitmap(cv::Mat image, System::Drawing::Bitmap ^ % output) {
   }
 
   if (image.type() == CV_8UC1) {
-    cv::cvtColor(temp, temp, cv::COLOR_GRAY2BGR);
-  }
-
-  output = gcnew System::Drawing::Bitmap(
+    // cv::cvtColor(temp, temp, cv::COLOR_GRAY2BGR);
+      output = gcnew System::Drawing::Bitmap(
+      temp.cols, temp.rows,
+      System::Drawing::Imaging::PixelFormat::Format8bppIndexed);
+  }else if (image.type() == CV_8UC3) {
+    // cv::cvtColor(temp, temp, cv::COLOR_BGR2RGB);
+      output = gcnew System::Drawing::Bitmap(
       temp.cols, temp.rows,
       System::Drawing::Imaging::PixelFormat::Format24bppRgb);
+  }
 
   System::Drawing::Imaging::BitmapData ^ bmpData = output->LockBits(
       System::Drawing::Rectangle(0, 0, output->Width, output->Height),
@@ -269,7 +273,6 @@ ErrorInfo SHSegPredictor::Process(System::Drawing::Bitmap ^ input,
     Mat2Bitmap(pre_res.mask[i], temp_mask);
     res->mask->Add(temp_mask);
   }
-
   input->UnlockBits(bitmapData);
 
   return ErrorInfo::SUCCESS;

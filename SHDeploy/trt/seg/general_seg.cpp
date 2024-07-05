@@ -16,6 +16,7 @@ bool TrtGeneralSeg::SetUp(const PredictorParam& param) {
     LoadTrt(model_path);
   }
   InitIO();
+  
   return true;
 }
 

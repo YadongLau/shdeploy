@@ -73,11 +73,11 @@ bool TrtBackendImpl::BuildEngine() {
     context_.reset();
     engine_.reset();
   }
-  // TODO: dynamic batch
-  if (trt_opt_.max_batch_size >= 1) {
-    builder_->setMaxBatchSize(trt_opt_.max_batch_size);
-  }
-  auto profile = builder_->createOptimizationProfile();
+  // // TODO: dynamic batch
+  // if (trt_opt_.max_batch_size >= 1) {
+  //   builder_->setMaxBatchSize(trt_opt_.max_batch_size);
+  // }
+  // auto profile = builder_->createOptimizationProfile();
   engine_ = std::shared_ptr<nvinfer1::ICudaEngine>(
       builder_->buildEngineWithConfig(*network_, *config_));
   context_ = std::unique_ptr<nvinfer1::IExecutionContext>(
