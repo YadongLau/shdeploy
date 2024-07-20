@@ -7,7 +7,6 @@ namespace SHDeploy {
 class Logger : public nvinfer1::ILogger {
   void log(nvinfer1::ILogger::Severity severity,
            const char* msg) noexcept override {
-    // std::cout << msg << std::endl;
     if (severity == nvinfer1::ILogger::Severity::kINTERNAL_ERROR) {
       SHDERROR << msg;
     }

@@ -16,6 +16,11 @@ bool TrtGeneralCls::SetUp(const PredictorParam& param) {
     LoadTrt(model_path);
   }
   InitIO();
+  SHDASSERT(input_tensors_[0].GetDims().d[2] == config_.opt.input_opt.height &&
+                input_tensors_[0].GetDims().d[3] == config_.opt.input_opt.width,
+            "input(%d,%d): height or width can't match this model(%d,%d)",
+            config_.opt.input_opt.height, config_.opt.input_opt.width,
+            input_tensors_[0].GetDims().d[2], input_tensors_[0].GetDims().d[3]);
   return true;
 }
 
@@ -39,6 +44,7 @@ bool TrtGeneralCls::Process(const PredictorInput input) {
   context_->enqueueV3(stream_);
 
   output_tensors_[0].To(Device::CPU, stream_);
+  return true;
 }
 
 bool TrtGeneralCls::GetRes(ClsPredictorOutput& res) {
@@ -81,5 +87,5 @@ bool TrtGeneralCls::BlobFromImg(const cv::Mat& img, float* blob) {
   }
   return true;
 }
-REGISTER_TRTMODEL("TRT_GeneralCls", TrtGeneralCls);
+REGISTER_TRTMODEL("GeneralCls", TrtGeneralCls);
 }  // namespace SHDeploy

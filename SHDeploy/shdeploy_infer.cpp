@@ -1,6 +1,7 @@
 #include "shdeploy_infer.h"
 
 #include "common/log.h"
+#include "common/task_option.h"
 
 #ifdef ENABLE_TENOSRRT
 #include "trt/trt_backend.h"
@@ -11,23 +12,35 @@ namespace SHDeploy {
 class SHDeployInfer::SHDeployInferImpl_ {
  public:
   SHDeployInferImpl_() {}
-  SHDeployInferImpl_(const std::string& model_name) {
-    SHDINFO << "model_name: " << model_name << std::endl;
-    if (model_name.find("TRT_") != std::string::npos) {
+  SHDeployInferImpl_(PredictorParam& param) {
+    SHDINFO << "SetUP" << std::endl;
+    BaseYamlParser config = BaseYamlParser(param.config_path[0]);
+    std::string task_type = config.model_opt.model_type;
+    std::string model_name = config.model_opt.model_name;
+    std::string model_path = param.model_path[0];
+    param.model_name = model_name;
+    // TODO: Strategy Pattern
+    if (param.hw_device == HWDevice::NVIDIA_GPU) {
 #ifdef ENABLE_TENOSRRT
       impl_ = std::make_unique<TrtBackend>(model_name);
+      if (std::filesystem::exists(model_path + ".trt")) {
+        param.model_path[0] += ".trt";
+      } else {
+        param.model_path[0] += ".onnx";
+      }
 #else
-      std::cout << "tensorrt is not supported" << std::endl;
+      SHDASSERT(false, "Unexpected HWDevice: %s", Str(param.hw_device).c_str());
 #endif
-    } else if (model_name.find("OV_") != std::string::npos) {
+    } else if (param.hw_device == HWDevice::INTEL_CPU) {
 #ifdef ENABLE_OPENVINO
       impl_ = std::make_unique<OpenVINOBackend>(model_name);
+      param.model_path[0] += ".onnx";
+
 #else
-      std::cout << "openvino is not supported" << std::endl;
+      SHDASSERT(false, "Unexpected HWDevice: %s", Str(param.hw_device).c_str());
 #endif
     }
-    SHDASSERT(impl_ != nullptr, "Unexpected Model type: %s",
-              model_name.c_str());
+    SHDINFO << param.String() << std::endl;
   };
   ~SHDeployInferImpl_() = default;
   std::unique_ptr<SHDeployInferImpl> impl_ = nullptr;
@@ -36,10 +49,19 @@ class SHDeployInfer::SHDeployInferImpl_ {
 SHDeployInfer::SHDeployInfer()
     : impl_ptr_(std::make_unique<SHDeployInferImpl_>()) {}
 SHDeployInfer::~SHDeployInfer() = default;
-bool SHDeployInfer::SetUp(const PredictorParam& param) {
-  impl_ptr_ = std::make_unique<SHDeployInferImpl_>(param.model_name);
+bool SHDeployInfer::SetUp(const std::string model_dir, HWDevice hw_device) {
+  PredictorParam param;
+  param.config_path.emplace_back(model_dir + "/config.yaml");
+  param.model_path.emplace_back(model_dir + "/model");
+  param.hw_device = hw_device;
+  impl_ptr_ = std::make_unique<SHDeployInferImpl_>(param);
+  for (auto& model_path : param.model_path) {
+    SHDASSERT(std::filesystem::exists(model_path), "model path not exist: %s",
+              model_path.c_str());
+  }
   return impl_ptr_->impl_->SetUp(param);
 }
+
 bool SHDeployInfer::Process(const PredictorInput input) {
   return impl_ptr_->impl_->Process(input);
 }

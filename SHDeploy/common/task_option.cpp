@@ -1,8 +1,13 @@
 #include "task_option.h"
 
 namespace SHDeploy {
+void BaseYamlParser::Parse() {
+  ParseInputOption();
+  ParseModelOption();
+};
 void ClsYamlParser::Parse() {
-  this->ParseInputOption();
+  ParseInputOption();
+  ParseModelOption();
   SHDASSERT(GetConfig()["model"], "Missing 'model' configuration");
   const YAML::Node& model_node = GetConfig()["model"];
   SHDASSERT(model_node["class_num"],
@@ -10,7 +15,8 @@ void ClsYamlParser::Parse() {
   this->task_opt.class_num = model_node["class_num"].as<int>();
 };
 void SegYamlParser::Parse() {
-  this->ParseInputOption();
+  ParseInputOption();
+  ParseModelOption();
   SHDASSERT(GetConfig()["model"], "Missing 'model' configuration");
   const YAML::Node& model_node = GetConfig()["model"];
   SHDASSERT(model_node["class_num"],
@@ -21,7 +27,8 @@ void SegYamlParser::Parse() {
   this->task_opt.threshold = model_node["threshold"].as<float>();
 };
 void DetYamlParser::Parse() {
-  this->ParseInputOption();
+  ParseInputOption();
+  ParseModelOption();
   SHDASSERT(GetConfig()["model"], "Missing 'model' configuration");
   const YAML::Node& model_node = GetConfig()["model"];
   SHDASSERT(model_node["class_num"],
@@ -38,7 +45,8 @@ void DetYamlParser::Parse() {
   this->task_opt.bbox_threshold = model_node["bbox_threshold"].as<float>();
 }
 void TwoStageDetYamlParser::Parse() {
-  this->ParseInputOption();
+  ParseInputOption();
+  ParseModelOption();
   SHDASSERT(GetConfig()["model"], "Missing 'model' configuration");
   const YAML::Node& model_node = GetConfig()["model"];
   SHDASSERT(model_node["proposal_roi_num"],

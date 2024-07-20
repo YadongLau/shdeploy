@@ -16,7 +16,11 @@ bool TrtGeneralSeg::SetUp(const PredictorParam& param) {
     LoadTrt(model_path);
   }
   InitIO();
-  
+  SHDASSERT(input_tensors_[0].GetDims().d[2] == config_.opt.input_opt.height &&
+                input_tensors_[0].GetDims().d[3] == config_.opt.input_opt.width,
+            "input(%d,%d): height or width can't match this model(%d,%d)",
+            config_.opt.input_opt.height, config_.opt.input_opt.width,
+            input_tensors_[0].GetDims().d[2], input_tensors_[0].GetDims().d[3]);
   return true;
 }
 
@@ -43,23 +47,22 @@ bool TrtGeneralSeg::Process(const PredictorInput input) {
   context_->enqueueV3(stream_);
 
   output_tensors_[0].To(Device::CPU, stream_);
+  return true;
 }
 
 bool TrtGeneralSeg::GetRes(SegPredictorOutput& res) {
   cudaStreamSynchronize(stream_);
-  float* h_out1 = static_cast<float*>(output_tensors_[0].HostData());
-  int class_num = output_tensors_[0].GetDims().d[1];
-
+  int32_t* h_out1 = reinterpret_cast<int32_t*>(output_tensors_[0].HostData());
+  int class_num = config_.opt.task_opt.class_num;
   int det_w = output_tensors_[0].GetDims().d[3];
   int det_h = output_tensors_[0].GetDims().d[2];
   int ori_w = input_shape_list_[0].second;
   int ori_h = input_shape_list_[0].first;
   res.mask.resize(class_num);
+  cv::Mat mask = cv::Mat(det_h, det_w, CV_32SC1, h_out1);
 #pragma omp parallel for
   for (int c = 0; c < class_num; c++) {
-    res.mask[c] = (cv::Mat(det_h, det_w, CV_32FC1, h_out1 + c * det_h * det_w) >
-                   threshold_) /
-                  255;
+    res.mask[c] = (mask == c) / 255;
     res.mask[c].convertTo(res.mask[c], CV_8UC1);
     cv::resize(res.mask[c], res.mask[c], {ori_w, ori_h}, 0, 0,
                cv::INTER_NEAREST);
@@ -93,5 +96,5 @@ bool TrtGeneralSeg::BlobFromImg(const cv::Mat& img, float* blob) {
   }
   return true;
 }
-REGISTER_TRTMODEL("TRT_GeneralSeg", TrtGeneralSeg);
+REGISTER_TRTMODEL("GeneralSeg", TrtGeneralSeg);
 }  // namespace SHDeploy

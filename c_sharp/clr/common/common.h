@@ -22,17 +22,14 @@ enum class ErrorInfo {
   FAILED_GET_RESULT,
   FAILED_OTHER
 };
+public
+enum class HWDevice { NVIDIA_GPU, INTEL_CPU };
 
 // 配置参数
 public
 ref struct PredictorConfig {
-  System::String ^ model_name;
-  System::Collections::Generic::List<System::String ^> ^ model_paths;
-  System::Collections::Generic::List<System::String ^> ^ config_paths;
-  PredictorConfig() {
-    model_paths = gcnew System::Collections::Generic::List<System::String ^>;
-    config_paths = gcnew System::Collections::Generic::List<System::String ^>;
-  }
+  System::String ^ model_dir;
+  HWDevice hw_device;
 };
 
 // 分类输出

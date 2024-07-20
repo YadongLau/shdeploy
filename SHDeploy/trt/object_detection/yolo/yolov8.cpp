@@ -17,6 +17,11 @@ bool TrtYOLOV8Det::SetUp(const PredictorParam& param) {
     LoadTrt(model_path);
   }
   InitIO();
+  SHDASSERT(input_tensors_[0].GetDims().d[2] == config_.opt.input_opt.height &&
+                input_tensors_[0].GetDims().d[3] == config_.opt.input_opt.width,
+            "input(%d,%d): height or width can't match this model(%d,%d)",
+            config_.opt.input_opt.height, config_.opt.input_opt.width,
+            input_tensors_[0].GetDims().d[2], input_tensors_[0].GetDims().d[3]);
   return true;
 }
 
@@ -245,5 +250,5 @@ bool TrtYOLOV8Det::NMSPlugin() {
   nmsLayer->destroy();
   return true;
 }
-REGISTER_TRTMODEL("TRT_YOLOV8Det", TrtYOLOV8Det);
+REGISTER_TRTMODEL("YOLOV8Det", TrtYOLOV8Det);
 }  // namespace SHDeploy

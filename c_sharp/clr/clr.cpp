@@ -103,14 +103,14 @@ ErrorInfo Mat2Bitmap(cv::Mat image, System::Drawing::Bitmap ^ % output) {
 
   if (image.type() == CV_8UC1) {
     // cv::cvtColor(temp, temp, cv::COLOR_GRAY2BGR);
-      output = gcnew System::Drawing::Bitmap(
-      temp.cols, temp.rows,
-      System::Drawing::Imaging::PixelFormat::Format8bppIndexed);
-  }else if (image.type() == CV_8UC3) {
+    output = gcnew System::Drawing::Bitmap(
+        temp.cols, temp.rows,
+        System::Drawing::Imaging::PixelFormat::Format8bppIndexed);
+  } else if (image.type() == CV_8UC3) {
     // cv::cvtColor(temp, temp, cv::COLOR_BGR2RGB);
-      output = gcnew System::Drawing::Bitmap(
-      temp.cols, temp.rows,
-      System::Drawing::Imaging::PixelFormat::Format24bppRgb);
+    output = gcnew System::Drawing::Bitmap(
+        temp.cols, temp.rows,
+        System::Drawing::Imaging::PixelFormat::Format24bppRgb);
   }
 
   System::Drawing::Imaging::BitmapData ^ bmpData = output->LockBits(
@@ -383,20 +383,20 @@ ErrorInfo SHInsSegPredictor::Process(array<System::Byte> ^ input, int width,
 }
 
 ErrorInfo SHBasePredictor::Setup(PredictorConfig ^ config) {
-  SHDeploy::PredictorParam predictor_param;
   predictor_ptr_ = new SHDeploy::SHDeployInfer();
-  String ^ model_name_const = config->model_name;
-  auto model_name = marshal_as<std::string>(model_name_const);
-  predictor_param.model_name = model_name;
-  for (int i = 0; i < config->model_paths->Count; ++i) {
-    predictor_param.model_path.emplace_back(
-        marshal_as<std::string>(config->model_paths[i]));
-  }
-  for (int i = 0; i < config->model_paths->Count; ++i) {
-    predictor_param.config_path.emplace_back(
-        marshal_as<std::string>(config->config_paths[i]));
-  }
-  if (!predictor_ptr_->SetUp(predictor_param)) {
+  String ^ model_dir_const = config->model_dir;
+  auto model_dir = marshal_as<std::string>(model_dir_const);
+  SHDeploy::HWDevice device = (SHDeploy::HWDevice)config->hw_device;
+  // predictor_param.model_path = model_name;
+  // for (int i = 0; i < config->model_paths->Count; ++i) {
+  //   predictor_param.model_path.emplace_back(
+  //       marshal_as<std::string>(config->model_paths[i]));
+  // }
+  // for (int i = 0; i < config->model_paths->Count; ++i) {
+  //   predictor_param.config_path.emplace_back(
+  //       marshal_as<std::string>(config->config_paths[i]));
+  // }
+  if (!predictor_ptr_->SetUp(model_dir, device)) {
     return ErrorInfo::FAILED_LOAD_MODEL;
   }
   return ErrorInfo::SUCCESS;

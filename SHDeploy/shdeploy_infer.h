@@ -3,18 +3,18 @@
 #include <memory>
 
 #include "common/common.h"
-
 namespace SHDeploy {
 class SHDEPLOY_DECL SHDeployInfer {
  public:
   SHDeployInfer();
   ~SHDeployInfer();
-  // 初始化
-  bool SetUp(const PredictorParam& param);
-  // 推理
+  // setup
+  bool SetUp(const std::string model_dir,
+             HWDevice hw_device = HWDevice::NVIDIA_GPU);
+  // infer
   bool Process(const PredictorInput input);
   bool Process(const BatchPredictorInput batch_input);
-  // 获取结果
+  // get res
   bool GetRes(ClsPredictorOutput& res);
   bool GetRes(SegPredictorOutput& res);
   bool GetRes(DetPredictorOutput& res);

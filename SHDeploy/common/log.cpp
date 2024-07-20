@@ -24,9 +24,18 @@ LogExecute::LogExecute() {
 }
 
 LogExecute &LogExecute::operator<<(std::ostream &(*os)(std::ostream &)) {
+  std::lock_guard<std::mutex> lock(write_mutex_);
 #ifdef ENABLE_EXECUTE_LOG
-  file_logger_->info(line_);
-  console_logger_->info(line_);
+  if (log_level_ == spdlog::level::level_enum::info) {
+    file_logger_->info(line_);
+    console_logger_->info(line_);
+  } else if (log_level_ == spdlog::level::level_enum::warn) {
+    file_logger_->warn(line_);
+    console_logger_->warn(line_);
+  } else if (log_level_ == spdlog::level::level_enum::err) {
+    file_logger_->error(line_);
+    console_logger_->error(line_);
+  }
 #endif
   line_ = "";
   return *this;

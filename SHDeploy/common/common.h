@@ -5,10 +5,14 @@
 #include "utils.h"
 
 namespace SHDeploy {
+enum class HWDevice { NVIDIA_GPU, INTEL_CPU, AMD_CPU };
+std::string Str(const HWDevice &hw_device);
 struct PredictorParam {
   std::string model_name = "";
   std::vector<std::string> model_path;
   std::vector<std::string> config_path;
+  HWDevice hw_device = HWDevice::NVIDIA_GPU;
+  std::string String();
 };
 /*
  the performance misalignment of between multi size batch infer and single

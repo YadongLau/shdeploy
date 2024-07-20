@@ -8,6 +8,8 @@
 
 #include "log.h"
 namespace SHDeploy {
+//  placeholder for task-unrelated
+struct _emptyOption {};
 struct InputOption {
   int width;
   int height;
@@ -32,16 +34,27 @@ struct InputOption {
     return str;
   }
 };
-struct ClsOption {
-  int class_num;
-  float threshold = 0.5f;
+
+struct ModelOption {
+  std::string model_type;
+  std::string model_name;
   std::string String() {
     std::string str = "";
-    str += "class_num: " + std::to_string(class_num) + "\n";
-    str += "threshold: " + std::to_string(threshold) + "\n";
+    str += "model_type: " + model_type + "\n";
+    str += "model_name: " + model_name + "\n";
     return str;
   }
 };
+
+struct ClsOption {
+  int class_num;
+  std::string String() {
+    std::string str = "";
+    str += "class_num: " + std::to_string(class_num) + "\n";
+    return str;
+  }
+};
+
 struct SegOption {
   int class_num;
   float threshold = 0.5f;
@@ -52,6 +65,7 @@ struct SegOption {
     return str;
   }
 };
+
 struct DetOption {
   int class_num;
   int max_bbox_num = 100;
@@ -85,10 +99,10 @@ struct TwoStageDetOption {
 };
 
 template <class T>
-class BaseYamlParser {
+class _BaseYamlParser {
  public:
-  BaseYamlParser() {}
-  BaseYamlParser(std::string yaml_path) {
+  _BaseYamlParser() {}
+  _BaseYamlParser(std::string yaml_path) {
     try {
       config = YAML::LoadFile(yaml_path);
     } catch (const YAML::Exception& e) {
@@ -98,15 +112,17 @@ class BaseYamlParser {
   YAML::Node GetConfig() { return config; }
   std::string String() { return input_opt.String() + task_opt.String(); }
   InputOption input_opt;
+  ModelOption model_opt;
   T task_opt;
 
  protected:
   YAML::Node config;
   void ParseInputOption();
+  void ParseModelOption();
 };
 
 template <class T>
-inline void BaseYamlParser<T>::ParseInputOption() {
+inline void _BaseYamlParser<T>::ParseInputOption() {
   SHDASSERT(config["input"], "Missing 'input' configuration");
   const YAML::Node& input_node = config["input"];
   SHDASSERT(input_node["width"], "Missing 'input : width' configuration");
@@ -122,10 +138,34 @@ inline void BaseYamlParser<T>::ParseInputOption() {
   input_opt.stds = config["input"]["stds"].as<std::vector<float>>();
 }
 
-class ClsYamlParser : public BaseYamlParser<ClsOption> {
+template <class T>
+inline void _BaseYamlParser<T>::ParseModelOption() {
+  SHDASSERT(config["model"], "Missing 'model' configuration");
+  const YAML::Node& model_node = config["model"];
+  SHDASSERT(model_node["model_type"],
+            "Missing 'model : model_type' configuration");
+  SHDASSERT(model_node["model_name"],
+            "Missing 'model : model_name' configuration");
+  model_opt.model_type = config["model"]["model_type"].as<std::string>();
+  model_opt.model_name = config["model"]["model_name"].as<std::string>();
+}
+
+class BaseYamlParser : public _BaseYamlParser<_emptyOption> {
+ public:
+  BaseYamlParser() {}
+  BaseYamlParser(std::string yaml_path)
+      : _BaseYamlParser<_emptyOption>(yaml_path) {
+    Parse();
+  }
+
+ protected:
+  void Parse();
+};
+
+class ClsYamlParser : public _BaseYamlParser<ClsOption> {
  public:
   ClsYamlParser() {}
-  ClsYamlParser(std::string yaml_path) : BaseYamlParser<ClsOption>(yaml_path) {
+  ClsYamlParser(std::string yaml_path) : _BaseYamlParser<ClsOption>(yaml_path) {
     Parse();
   }
 
@@ -133,10 +173,10 @@ class ClsYamlParser : public BaseYamlParser<ClsOption> {
   void Parse();
 };
 
-class SegYamlParser : public BaseYamlParser<SegOption> {
+class SegYamlParser : public _BaseYamlParser<SegOption> {
  public:
   SegYamlParser() {}
-  SegYamlParser(std::string yaml_path) : BaseYamlParser<SegOption>(yaml_path) {
+  SegYamlParser(std::string yaml_path) : _BaseYamlParser<SegOption>(yaml_path) {
     Parse();
   }
 
@@ -144,21 +184,21 @@ class SegYamlParser : public BaseYamlParser<SegOption> {
   void Parse();
 };
 
-class DetYamlParser : public BaseYamlParser<DetOption> {
+class DetYamlParser : public _BaseYamlParser<DetOption> {
  public:
   DetYamlParser() {}
-  DetYamlParser(std::string yaml_path) : BaseYamlParser<DetOption>(yaml_path) {
+  DetYamlParser(std::string yaml_path) : _BaseYamlParser<DetOption>(yaml_path) {
     Parse();
   }
 
  protected:
   void Parse();
 };
-class TwoStageDetYamlParser : public BaseYamlParser<TwoStageDetOption> {
+class TwoStageDetYamlParser : public _BaseYamlParser<TwoStageDetOption> {
  public:
   TwoStageDetYamlParser() {}
   TwoStageDetYamlParser(std::string yaml_path)
-      : BaseYamlParser<TwoStageDetOption>(yaml_path) {
+      : _BaseYamlParser<TwoStageDetOption>(yaml_path) {
     Parse();
   }
 
