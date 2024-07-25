@@ -8,13 +8,10 @@ class SHDEPLOY_DECL SHDeployInfer {
  public:
   SHDeployInfer();
   ~SHDeployInfer();
-  // setup
   bool SetUp(const std::string model_dir,
              HWDevice hw_device = HWDevice::NVIDIA_GPU);
-  // infer
   bool Process(const PredictorInput input);
   bool Process(const BatchPredictorInput batch_input);
-  // get res
   bool GetRes(ClsPredictorOutput& res);
   bool GetRes(SegPredictorOutput& res);
   bool GetRes(DetPredictorOutput& res);

@@ -80,38 +80,25 @@ class SHDTensor {
   void Reshape(const std::vector<int64_t> &tensor_shape);
 #ifdef ENABLE_GPU
   void SetData(const std::vector<int64_t> &tensor_shape,
-               const DataType &data_type, const Device &device = Device::CPU,
-               bool pinned_memory = true, int device_id = -1);
+               const DataType &data_type, const Device &device,
+               bool pinned_memory, int device_id);
   void To(const Device &device, cudaStream_t stream = nullptr,
           int device_id = -1);
 #endif
-
   int Numele() const;
-
   int Nbytes() const;
-
   void *HostData();
-
   const void *HostData() const;
-
   void *ExternData();
   const void *ExternData() const;
-
   std::vector<int64_t> Shape() const;
-
   void SetName(const std::string &name);
   std::string GetName() const;
-
   explicit SHDTensor(const std::string &tensor_name);
-
   explicit SHDTensor(const char *tensor_name);
-
   SHDTensor(const SHDTensor &other);
-
   SHDTensor(SHDTensor &&other);
-
   SHDTensor &operator=(const SHDTensor &other);
-
   SHDTensor &operator=(SHDTensor &&other);
 
  private:
@@ -133,7 +120,5 @@ class SHDTensor {
   size_t host_nbytes_allocated_ = 0;
   size_t external_nbytes_allocated_ = 0;
 };
-
 }  // namespace SHDeploy
-
 #endif  // SHD_TENSOR_H

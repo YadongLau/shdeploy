@@ -22,7 +22,7 @@
 #define ENABLE_TENOSRRT
 #endif
 #ifndef ENABLE_OPENVINO
-/* #undef ENABLE_OPENVINO */
+#define ENABLE_OPENVINO
 #endif
 #ifndef ENABLE_RKNN
 /* #undef ENABLE_RKNN */

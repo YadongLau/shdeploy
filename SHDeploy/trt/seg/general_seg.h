@@ -1,11 +1,11 @@
-#ifndef TRT_COMMON_CLS_H
-#define TRT_COMMON_CLS_H
+#ifndef TRT_GENERAL_CLS_H
+#define TRT_GENERAL_CLS_H
 #include "SHDeploy/trt/trt_backend_impl.h"
 namespace SHDeploy {
 
 class TrtGeneralSeg : public TrtBackendImpl {
  public:
-  ~TrtGeneralSeg(){};
+  ~TrtGeneralSeg() {};
   bool SetUp(const PredictorParam& param);
   bool Process(const PredictorInput input);
   bool GetRes(SegPredictorOutput& res);

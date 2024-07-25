@@ -17,4 +17,20 @@ std::string Str(const HWDevice& hw_device) {
   }
   return out;
 }
+
+std::string PredictorParam::String() {
+  std::string str = "";
+  str += "model_name: " + model_name + "\n";
+  str += "model_path: \n";
+  for (auto& path : model_path) {
+    str += "\t" + path + "\n";
+  }
+  str += "config_path: \n";
+  for (auto& path : config_path) {
+    str += "\t" + path + "\n";
+  }
+  str += "hw_device: " + Str(hw_device) + "\n";
+  return str;
+}
+
 }  // namespace SHDeploy

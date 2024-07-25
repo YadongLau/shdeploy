@@ -2,11 +2,15 @@
 
 #include "common/log.h"
 #include "common/task_option.h"
+#include "shdeploy_infer_impl.h"
+
 
 #ifdef ENABLE_TENOSRRT
 #include "trt/trt_backend.h"
 #endif
-#include "shdeploy_infer_impl.h"
+#ifdef ENABLE_OPENVINO
+#include "ov/ov_backend.h"
+#endif
 
 namespace SHDeploy {
 class SHDeployInfer::SHDeployInferImpl_ {
@@ -33,7 +37,7 @@ class SHDeployInfer::SHDeployInferImpl_ {
 #endif
     } else if (param.hw_device == HWDevice::INTEL_CPU) {
 #ifdef ENABLE_OPENVINO
-      impl_ = std::make_unique<OpenVINOBackend>(model_name);
+      impl_ = std::make_unique<OVBackend>(model_name);
       param.model_path[0] += ".onnx";
 
 #else

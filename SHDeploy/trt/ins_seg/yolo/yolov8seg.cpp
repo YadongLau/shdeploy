@@ -154,7 +154,7 @@ bool TrtYOLOV8Seg::BlobFromImg(const cv::Mat& img, float* blob) {
     for (size_t h = 0; h < img_h; h++) {
       for (size_t w = 0; w < img_w; w++) {
         blob[c * img_w * img_h + h * img_w + w] =
-            (((float)img.at<cv::Vec3b>(h, w)[c] / 255.0) -
+            (((float)img.at<cv::Vec3b>(h, w)[c]) -
              config_.opt.input_opt.means[c]) /
             config_.opt.input_opt.stds[c];
       }

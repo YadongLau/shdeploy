@@ -27,7 +27,7 @@ struct TrtOption {
 template <class T>
 class TrtYamlParser {
  public:
-  TrtYamlParser(){};
+  TrtYamlParser() {};
   TrtYamlParser(std::string yaml_path) {
     opt = T(yaml_path);
     Parse();

@@ -150,18 +150,16 @@ SHDTensor::~SHDTensor() { Free(); }
 
 void SHDTensor::SetData(const std::vector<int64_t> &tensor_shape,
                         const DataType &data_type, const Device &device) {
-  // std::cout << "SetData" << std::endl;
   SetExternalData(tensor_shape, data_type, device, false, -1);
 }
+#ifdef ENABLE_GPU
 
 void SHDTensor::SetData(const std::vector<int64_t> &tensor_shape,
                         const DataType &data_type, const Device &device,
                         bool pinned_memory, int device_id) {
-  // std::cout << "SetData" << std::endl;
   SetExternalData(tensor_shape, data_type, device, pinned_memory, device_id);
-  // std::cout << "SetData end" << std::endl;
 }
-
+#endif
 void SHDTensor::Reshape(const std::vector<int64_t> &tensor_shape) {
   host_shape_.assign(tensor_shape.begin(), tensor_shape.end());
   if (device_ == Device::GPU) {
@@ -174,7 +172,6 @@ void SHDTensor::SetExternalData(const std::vector<int64_t> &new_shape,
                                 const DataType &data_type,
                                 const Device &new_device, bool pinned_memory,
                                 int new_device_id) {
-  // std::cout << "tensor name :" << name_ << std::endl;
   dtype_ = data_type;
   device_ = new_device;
   host_shape_.assign(new_shape.begin(), new_shape.end());
@@ -182,18 +179,13 @@ void SHDTensor::SetExternalData(const std::vector<int64_t> &new_shape,
   is_pinned_memory_ = pinned_memory;
   if (new_device == Device::GPU) {
 #ifdef ENABLE_GPU
-    // std::cout << "SetExternalData GPU" << std::endl;
     external_shape_.assign(new_shape.begin(), new_shape.end());
     for (int i = 0; i < external_shape_.size(); i++) {
-      // std::cout << "external_shape_ [" << i << "]:" << external_shape_[i]
-      // << std::endl;
     }
-    // std::cout << "Nbytes:" << Nbytes() << std::endl;
     device_id_ = new_device_id;
     ReAlloc(Nbytes(), pinned_memory);
 #endif
   }
-  // std::cout << name_ << "SetExternalData Finish" << std::endl;
 }
 
 void SHDTensor::Free() {
@@ -233,18 +225,12 @@ void SHDTensor::Free() {
 }
 
 void SHDTensor::ReAlloc(size_t nbytes, bool is_pinned_memory) {
-  // Device GPU memory Allocate
   if (device_ == Device::GPU) {
 #ifdef ENABLE_GPU
-    // std::cout << "external_nbytes_allocated_ : " <<
-    // external_nbytes_allocated_
-    //           << ";nbytes:" << nbytes << std::endl;
     if (nbytes > external_nbytes_allocated_) {
       if (external_data_ptr_ != nullptr) {
         DeviceFree()(external_data_ptr_);
       }
-      // std::cout << "DeviceAllocator : " << name_ << ":" << nbytes <<
-      // std::endl;
       DeviceAllocator()(&external_data_ptr_, nbytes);
       external_nbytes_allocated_ = nbytes;
     }
@@ -255,9 +241,6 @@ void SHDTensor::ReAlloc(size_t nbytes, bool is_pinned_memory) {
               "so this is an unexpected problem happend.");
 #endif
   }
-  // std::cout << "cpu_nbytes_allocated_ : " << host_nbytes_allocated_
-  //           << ";nbytes:" << nbytes << std::endl;
-  // Device cpu memory Allocate
 
   if (is_pinned_memory) {
 #ifdef ENABLE_GPU
@@ -266,7 +249,6 @@ void SHDTensor::ReAlloc(size_t nbytes, bool is_pinned_memory) {
         if (host_data_ptr_ != nullptr) {
           DeviceHostFree()(host_data_ptr_);
         }
-        // std::cout << "DeviceHostAllocator : " << nbytes << std::endl;
         DeviceHostAllocator()(&host_data_ptr_, nbytes);
       }
 
@@ -274,19 +256,16 @@ void SHDTensor::ReAlloc(size_t nbytes, bool is_pinned_memory) {
       if (host_data_ptr_ != nullptr) {
         HostFree()(host_data_ptr_);
       }
-      // std::cout << "DeviceHostAllocator : " << nbytes << std::endl;
       DeviceHostAllocator()(&host_data_ptr_, nbytes);
     }
     host_nbytes_allocated_ = nbytes;
-
-  }
 #else
     SHDASSERT(false,
               "The allocator didn't compile under "
               "-DWITH_GPU=ON,"
               "so this is an unexpected problem happend.");
 #endif
-  else {
+  } else {
     if (nbytes > host_nbytes_allocated_) {
       host_data_ptr_ = realloc(host_data_ptr_, nbytes);
       host_nbytes_allocated_ = nbytes;

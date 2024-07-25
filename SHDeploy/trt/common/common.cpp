@@ -10,8 +10,12 @@ DataType TrtType2DataType(const nvinfer1::DataType& dtype) {
     return DataType::INT8;
   } else if (dtype == nvinfer1::DataType::kINT32) {
     return DataType::INT32;
+  } else {
+    SHDASSERT(
+        false,
+        "check the data type! support type: KFloat, KHALF, KINT8, KINT32");
   }
-  return DataType::BOOL;
+  return DataType::FP32;
 }
 TrtTensor::TrtTensor(const std::string& name, const nvinfer1::Dims& dim,
                      const nvinfer1::DataType& dtype) {
@@ -78,21 +82,6 @@ TrtTensor& TrtTensor::operator=(TrtTensor&& other) {
     max_batch_size_ = other.max_batch_size_;
   }
   return *this;
-}
-
-std::string PredictorParam::String() {
-  std::string str = "";
-  str += "model_name: " + model_name + "\n";
-  str += "model_path: \n";
-  for (auto& path : model_path) {
-    str += "\t" + path + "\n";
-  }
-  str += "config_path: \n";
-  for (auto& path : config_path) {
-    str += "\t" + path + "\n";
-  }
-  str += "hw_device: " + Str(hw_device) + "\n";
-  return str;
 }
 
 }  // namespace SHDeploy
