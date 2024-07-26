@@ -49,15 +49,12 @@ bool TrtGeneralCls::Process(const PredictorInput input) {
 
 bool TrtGeneralCls::GetRes(ClsPredictorOutput& res) {
   cudaStreamSynchronize(stream_);
-  float* h_out1 = static_cast<float*>(output_tensors_[0].HostData());
-  int maxid = 0;
-  for (int i = 0; i < output_tensors_[0].GetEleNum(); ++i) {
-    if (h_out1[i] > h_out1[maxid]) {
-      maxid = i;
-    }
-  }
-  res.id = maxid;
-  res.score = h_out1[maxid];
+  float* output_data = static_cast<float*>(output_tensors_[0].HostData());
+  res.id = std::distance(
+      output_data,
+      std::max_element(output_data,
+                       output_data + output_tensors_[0].GetEleNum()));
+  res.score = output_data[res.id];
   return true;
 }
 
@@ -74,7 +71,7 @@ bool TrtGeneralCls::BlobFromImg(const cv::Mat& img, float* blob) {
   int channels = 3;
   int img_h = img.rows;
   int img_w = img.cols;
-#pragma omp parallel for
+#pragma omp parallel for num_threads(channels)
   for (int c = 0; c < channels; c++) {
     for (size_t h = 0; h < img_h; h++) {
       for (size_t w = 0; w < img_w; w++) {

@@ -44,7 +44,7 @@ bool OVGeneralSeg::GetRes(SegPredictorOutput& res) {
   int class_num = config_.opt.task_opt.class_num;
   res.mask.resize(class_num);
 
-#pragma omp parallel for
+#pragma omp parallel for num_threads(class_num)
   for (int c = 0; c < class_num; c++) {
     res.mask[c] = (mask == c) / 255;
     res.mask[c].convertTo(res.mask[c], CV_8UC1);

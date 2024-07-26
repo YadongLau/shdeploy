@@ -154,7 +154,7 @@ bool TrtYOLOV8Det::BlobFromImg(const cv::Mat& img, float* blob) {
   int channels = 3;
   int img_h = img.rows;
   int img_w = img.cols;
-#pragma omp parallel for
+#pragma omp parallel for num_threads(channels)
   for (int c = 0; c < channels; c++) {
     for (size_t h = 0; h < img_h; h++) {
       for (size_t w = 0; w < img_w; w++) {

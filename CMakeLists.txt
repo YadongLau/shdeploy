@@ -88,7 +88,7 @@ if(ENABLE_LIB)
 				PROPERTIES
 				CUDA_SEPARABLE_COMPILATION ON
 				CUDA_RESOLVE_DEVICE_SYMBOLS ON)
-		# set_target_properties(SHDeploy PROPERTIES CUDA_ARCHITECTURES "35;50;72;80;86")
+		set_target_properties(SHDeploy PROPERTIES CUDA_ARCHITECTURES "35;50;72;80;86")
 	endif()
 endif()
 
@@ -103,7 +103,8 @@ if(ENABLE_GPU)
 			CUDA_RESOLVE_DEVICE_SYMBOLS ON)
 	# set_target_properties(SHDeploy_EXE PROPERTIES CUDA_ARCHITECTURES "35;50;72;80;86")
 endif()
-
+ 
+message("LIB_ALL :" ${OpenCV_LIBS})
 message("=======================")
 message("ENABLE_GPU:"${ENABLE_GPU})
 message("ENABLE_OPENVINO:"${ENABLE_OPENVINO})
