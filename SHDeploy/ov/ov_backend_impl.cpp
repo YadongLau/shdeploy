@@ -25,6 +25,7 @@ bool OVBackendImpl::InitPreprocess(const std::vector<float>& means,
       .mean(means)
       .scale(stds);
   raw_model_ = ppp.build();
+  return true;
 }
 
 bool OVBackendImpl::InitProperties() {

@@ -34,6 +34,7 @@ bool OVYOLOV8Det::Process(const PredictorInput input) {
                              in.data);
   request_.set_tensor(input_tensors_[0].GetName(), ov_input_tensor);
   request_.start_async();
+  return true;
 }
 bool OVYOLOV8Det::GetRes(DetPredictorOutput& res) {
   res.instances.clear();

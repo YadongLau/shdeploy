@@ -60,6 +60,7 @@ bool OVGeneralSeg::InitPostprocess() {
   output.tensor().set_element_type(ov::element::u8);
   output.postprocess().convert_element_type(ov::element::u8);
   raw_model_ = ppp.build();
+  return true;
 }
 
 bool OVGeneralSeg::PreProcess(cv::Mat& img) {
