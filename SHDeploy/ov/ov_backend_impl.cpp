@@ -69,8 +69,11 @@ bool OVBackendImpl::InitProperties() {
 bool OVBackendImpl::InitIO() {
   input_tensors_.clear();
   output_tensors_.clear();
+  std::cout << "Inputs: "<< raw_model_->inputs().size() << std::endl;
   for (auto& model_input : raw_model_->inputs()) {
     std::string name = model_input.get_any_name();
+  std::cout << "name: "<< name << std::endl;
+
     ov::element::Type t_dtype = model_input.get_element_type();
     auto t_shape = model_input.get_partial_shape();
     input_tensors_.emplace_back(std::move(OVTensor(name, t_shape, t_dtype)));

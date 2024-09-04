@@ -3,6 +3,7 @@
 namespace SHDeploy {
 
 bool TrtGeneralCls::SetUp(const PredictorParam& param) {
+  cudaStreamCreate(&stream_);
   config_ = TrtClsYamlParser(param.config_path[0]);
   trt_opt_ = config_.trt_opt;
   const std::string model_path = param.model_path[0];

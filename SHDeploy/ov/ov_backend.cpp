@@ -8,6 +8,8 @@ class OVBackend::OVImpl_ {
   OVImpl_(const std::string& model_name) {
     impl_ = std::unique_ptr<OVBackendImpl>(
         OVModelFactory::GetInstance()->CreateOVModel(model_name));
+    SHDASSERT(nullptr != impl_, "model name : %s is not found",model_name);
+    SHDINFO << "load model :"<<model_name <<" success"<<std::endl;
   };
   ~OVImpl_() = default;
   std::unique_ptr<OVBackendImpl> impl_;

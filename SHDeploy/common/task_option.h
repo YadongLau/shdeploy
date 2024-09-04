@@ -98,6 +98,26 @@ struct TwoStageDetOption {
   }
 };
 
+struct UnsupervisedOption {
+  float min;
+  float max;
+  float image_threshold;
+  float pixel_threshold;
+  int class_num;
+  float threshold = 0.5f;
+
+  std::string String() {
+    std::string str = "";
+    str += "min: " + std::to_string(min) + "\n";
+    str += "max: " + std::to_string(max) + "\n";
+    str += "image_threshold: " + std::to_string(image_threshold) + "\n";
+    str += "pixel_threshold: " + std::to_string(pixel_threshold) + "\n";
+    str += "class_num: " + std::to_string(class_num) + "\n";
+    str += "threshold: " + std::to_string(threshold) + "\n";
+    return str;
+  }
+};
+
 template <class T>
 class _BaseYamlParser {
  public:
@@ -199,6 +219,18 @@ class TwoStageDetYamlParser : public _BaseYamlParser<TwoStageDetOption> {
   TwoStageDetYamlParser() {}
   TwoStageDetYamlParser(std::string yaml_path)
       : _BaseYamlParser<TwoStageDetOption>(yaml_path) {
+    Parse();
+  }
+
+ protected:
+  void Parse();
+};
+
+class UnsupervisedYamlParser : public _BaseYamlParser<UnsupervisedOption> {
+ public:
+  UnsupervisedYamlParser() {}
+  UnsupervisedYamlParser(std::string yaml_path)
+      : _BaseYamlParser<UnsupervisedOption>(yaml_path) {
     Parse();
   }
 

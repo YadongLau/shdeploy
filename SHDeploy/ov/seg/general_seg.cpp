@@ -22,6 +22,7 @@ bool OVGeneralSeg::SetUp(const PredictorParam& param) {
 }
 
 bool OVGeneralSeg::Process(const PredictorInput input) {
+  input_shape_list_.clear();
   SHDASSERT(!input.img.empty(), "input img is empty");
   cv::Mat in = input.img;
   input_shape_list_.emplace_back(
@@ -41,7 +42,7 @@ bool OVGeneralSeg::GetRes(SegPredictorOutput& res) {
   int det_w = output_tensors_[0].GetShape()[3];
   int det_h = output_tensors_[0].GetShape()[2];
   cv::Mat mask = cv::Mat(det_h, det_w, CV_8UC1, output_tensor.data<int8_t>());
-  int class_num = config_.opt.task_opt.class_num;
+  int class_num = config_.opt.task_opt.class_num + 1;
   res.mask.resize(class_num);
 
 #pragma omp parallel for num_threads(class_num)

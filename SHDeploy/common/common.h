@@ -25,7 +25,7 @@ struct PredictorBatchInput {
 
 struct PredictorInput {
   cv::Mat img;
-  float score_threshold = 0.5;
+  float score_threshold = -1;
 };
 
 struct BatchPredictorInput {

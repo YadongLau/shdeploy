@@ -5,7 +5,7 @@ namespace SHDeploy {
 
 class TrtYOLOV8Det : public TrtBackendImpl {
  public:
-  ~TrtYOLOV8Det(){};
+  ~TrtYOLOV8Det() {};
   bool SetUp(const PredictorParam& param);
   bool Process(const PredictorInput input);
   bool GetRes(DetPredictorOutput& res);

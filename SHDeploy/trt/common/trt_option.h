@@ -69,6 +69,7 @@ typedef TrtYamlParser<ClsYamlParser> TrtClsYamlParser;
 typedef TrtYamlParser<SegYamlParser> TrtSegYamlParser;
 typedef TrtYamlParser<DetYamlParser> TrtDetYamlParser;
 typedef TrtYamlParser<TwoStageDetYamlParser> TrtTwoStageDetYamlParser;
+typedef TrtYamlParser<UnsupervisedYamlParser> TrtUnsupervisedYamlParser;
 
 }  // namespace SHDeploy
 #endif

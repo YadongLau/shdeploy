@@ -41,7 +41,6 @@ bool TrtBackendImpl::LoadTrt(const std::string& model_path) {
 
   return true;
 }
-
 bool TrtBackendImpl::BuildEngine() {
   config_ = std::unique_ptr<nvinfer1::IBuilderConfig>(
       builder_->createBuilderConfig());
@@ -150,5 +149,5 @@ bool TrtBackendImpl::GetBatchRes(std::vector<DetPredictorOutput>& res) {
 bool TrtBackendImpl::GetBatchRes(std::vector<InsSegPredictiorOutput>& res) {
   return false;
 }
-TrtBackendImpl::~TrtBackendImpl() {}
+TrtBackendImpl::~TrtBackendImpl() { cudaStreamDestroy(stream_); }
 }  // namespace SHDeploy

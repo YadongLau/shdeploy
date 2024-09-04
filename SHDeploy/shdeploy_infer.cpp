@@ -63,38 +63,120 @@ bool SHDeployInfer::SetUp(const std::string model_dir, HWDevice hw_device) {
     SHDASSERT(std::filesystem::exists(model_path), "model path not exist: %s",
               model_path.c_str());
   }
-  return impl_ptr_->impl_->SetUp(param);
+  if(!impl_ptr_->impl_->SetUp(param)){
+    return false;
+  }
+  // warm up
+  for(int i =0; i < 10; i++){
+    PredictorInput warm_up;
+    warm_up.img = cv::Mat::zeros(512,512,CV_8UC3);
+    impl_ptr_->impl_->Process(warm_up);
+  }
+  SHDINFO << "warm up finish" << std::endl;
+
+  return true;
 }
 
 bool SHDeployInfer::Process(const PredictorInput input) {
-  return impl_ptr_->impl_->Process(input);
+  try
+  {
+    return impl_ptr_->impl_->Process(input);
+  }
+  catch(const std::exception& e)
+  {
+    SHDERROR << e.what() << std::endl;
+  }
+  return false;
+  
 }
 bool SHDeployInfer::Process(const BatchPredictorInput batch_input) {
-  return impl_ptr_->impl_->Process(batch_input);
+   try
+  {return impl_ptr_->impl_->Process(batch_input);}
+    catch(const std::exception& e)
+  {
+    SHDERROR << e.what() << std::endl;
+  }
+  return false;
 }
 bool SHDeployInfer::GetRes(ClsPredictorOutput& res) {
-  return impl_ptr_->impl_->GetRes(res);
+   try
+  {
+  return impl_ptr_->impl_->GetRes(res);}
+    catch(const std::exception& e)
+  {
+    SHDERROR << e.what() << std::endl;
+  }
+  return false;
 }
 bool SHDeployInfer::GetRes(SegPredictorOutput& res) {
-  return impl_ptr_->impl_->GetRes(res);
+   try
+  {
+  return impl_ptr_->impl_->GetRes(res);}
+    catch(const std::exception& e)
+  {
+    SHDERROR << e.what() << std::endl;
+  }
+  return false;
 }
 bool SHDeployInfer::GetRes(DetPredictorOutput& res) {
-  return impl_ptr_->impl_->GetRes(res);
+   try
+  {
+  return impl_ptr_->impl_->GetRes(res);}
+    catch(const std::exception& e)
+  {
+    SHDERROR << e.what() << std::endl;
+  }
+  return false;
 }
 bool SHDeployInfer::GetRes(InsSegPredictiorOutput& res) {
-  return impl_ptr_->impl_->GetRes(res);
+   try
+  {
+  return impl_ptr_->impl_->GetRes(res);}
+    catch(const std::exception& e)
+  {
+    SHDERROR << e.what() << std::endl;
+  }
+  return false;
 }
 bool SHDeployInfer::GetBatchRes(std::vector<ClsPredictorOutput>& res) {
-  return impl_ptr_->impl_->GetBatchRes(res);
+   try
+  {
+  return impl_ptr_->impl_->GetBatchRes(res);}
+    catch(const std::exception& e)
+  {
+    SHDERROR << e.what() << std::endl;
+  }
+  return false;
 }
 bool SHDeployInfer::GetBatchRes(std::vector<SegPredictorOutput>& res) {
-  return impl_ptr_->impl_->GetBatchRes(res);
+   try
+  {
+  return impl_ptr_->impl_->GetBatchRes(res);}
+    catch(const std::exception& e)
+  {
+    SHDERROR << e.what() << std::endl;
+  }
+  return false;
 }
 bool SHDeployInfer::GetBatchRes(std::vector<DetPredictorOutput>& res) {
-  return impl_ptr_->impl_->GetBatchRes(res);
+   try
+  {
+  return impl_ptr_->impl_->GetBatchRes(res);}
+    catch(const std::exception& e)
+  {
+    SHDERROR << e.what() << std::endl;
+  }
+  return false;
 }
 bool SHDeployInfer::GetBatchRes(std::vector<InsSegPredictiorOutput>& res) {
-  return impl_ptr_->impl_->GetBatchRes(res);
+   try
+  {
+  return impl_ptr_->impl_->GetBatchRes(res);}
+    catch(const std::exception& e)
+  {
+    SHDERROR << e.what() << std::endl;
+  }
+  return false;
 }
 SHDeployInfer::SHDeployInfer(SHDeployInfer&& other) {
   impl_ptr_ = std::move(other.impl_ptr_);

@@ -53,6 +53,7 @@ typedef OVYamlParser<ClsYamlParser> OVClsYamlParser;
 typedef OVYamlParser<SegYamlParser> OVSegYamlParser;
 typedef OVYamlParser<DetYamlParser> OVDetYamlParser;
 typedef OVYamlParser<TwoStageDetYamlParser> OVTwoStageDetYamlParser;
+typedef OVYamlParser<UnsupervisedYamlParser> OVUnsupervisedYamlParser;
 
 }  // namespace SHDeploy
 #endif

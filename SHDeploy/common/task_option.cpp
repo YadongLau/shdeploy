@@ -76,4 +76,26 @@ void TwoStageDetYamlParser::Parse() {
   this->task_opt.base_option.bbox_threshold =
       model_node["bbox_threshold"].as<float>();
 }
+void UnsupervisedYamlParser::Parse() {
+  ParseInputOption();
+  ParseModelOption();
+  SHDASSERT(GetConfig()["model"], "Missing 'model' configuration");
+  const YAML::Node& model_node = GetConfig()["model"];
+  SHDASSERT(model_node["min"], "Missing 'model: min' configuration");
+  SHDASSERT(model_node["max"], "Missing 'model: max' configuration");
+  SHDASSERT(model_node["image_threshold"],
+            "Missing 'model: image_threshold' configuration");
+  SHDASSERT(model_node["pixel_threshold"],
+            "Missing 'model: pixel_threshold' configuration");
+  SHDASSERT(model_node["class_num"],
+            "Missing 'model: class_num' configuration");
+  SHDASSERT(model_node["threshold"],
+            "Missing 'model: threshold' configuration");
+  this->task_opt.min = model_node["min"].as<float>();
+  this->task_opt.max = model_node["max"].as<float>();
+  this->task_opt.image_threshold = model_node["image_threshold"].as<float>();
+  this->task_opt.pixel_threshold = model_node["pixel_threshold"].as<float>();
+  this->task_opt.class_num = model_node["class_num"].as<int>();
+  this->task_opt.threshold = model_node["threshold"].as<float>();
+}
 }  // namespace SHDeploy
