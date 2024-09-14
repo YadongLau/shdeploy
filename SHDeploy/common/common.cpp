@@ -20,7 +20,6 @@ std::string Str(const HWDevice& hw_device) {
 
 std::string PredictorParam::String() {
   std::string str = "";
-  str += "model_name: " + model_name + "\n";
   str += "model_path: \n";
   for (auto& path : model_path) {
     str += "\t" + path + "\n";

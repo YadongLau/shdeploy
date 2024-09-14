@@ -16,7 +16,8 @@ void SHDLogger::Error(const std::string &error) { logger_->error(error); }
 
 LogExecute::LogExecute() {
   console_logger_ = spdlog::stdout_color_mt("console");
-  file_logger_ = spdlog::rotating_logger_mt("excute", "logs/execute_log.txt",1048576,1000);
+  file_logger_ = spdlog::rotating_logger_mt("excute", "logs/execute_log.txt",
+                                            1048576 * 50, 1000);
   file_logger_->flush_on(spdlog::level::info);
   console_logger_->flush_on(spdlog::level::info);
   console_logger_->set_pattern("[%l] %Y-%m-%d %H:%M:%S.%e [thread%t] : %v");

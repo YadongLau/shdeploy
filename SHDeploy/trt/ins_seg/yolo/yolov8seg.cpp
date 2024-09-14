@@ -8,12 +8,12 @@ bool TrtYOLOV8Seg::SetUp(const PredictorParam& param) {
   const std::string model_path = param.model_path[0];
   const char* model_postfix = strrchr(model_path.c_str(), '.');
   std::string model_postfix_str(model_postfix);
-  if (model_postfix_str == std::string(".onnx")) {
+  if (model_postfix_str == TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX)) {
     LoadONNX(model_path);
     NMSPlugin();
     BuildEngine();
     SaveTrtSerialized(model_path);
-  } else if (model_postfix_str == std::string(".trt")) {
+  } else if (model_postfix_str == TO_STRING(SHDEPLOY_T_MODEL_POSTFIX)) {
     LoadTrt(model_path);
   }
   InitIO();

@@ -1,22 +1,38 @@
 #include "yolov8.h"
 
 namespace SHDeploy {
+bool TrtYOLOV8Det::LoadModel(const std::string& model_path) {
+  const char* model_postfix = strrchr(model_path.c_str(), '.');
+  std::string model_postfix_str(model_postfix);
+  if (model_postfix_str == TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX)) {
+    LoadONNX(model_path);
+    NMSPlugin();
+    BuildEngine();
+    SaveTrtSerialized(model_path);
+  } else if (model_postfix_str == TO_STRING(SHDEPLOY_T_MODEL_POSTFIX)) {
+    if (!LoadTrt(model_path)) {
+      std::string onnx_model_path(
+          model_path, 0, model_path.size() - model_postfix_str.length());
+      onnx_model_path = onnx_model_path + TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX);
+      if (std::filesystem::exists(onnx_model_path)) {
+        LoadONNX(onnx_model_path);
+        NMSPlugin();
+        BuildEngine();
+        SaveTrtSerialized(onnx_model_path);
+      } else {
+        SHDERROR << "Can't find onnx model: " << onnx_model_path << std::endl;
+        return false;
+      }
+    }
+  }
+}
 
 bool TrtYOLOV8Det::SetUp(const PredictorParam& param) {
   cudaStreamCreate(&stream_);
   config_ = TrtDetYamlParser(param.config_path[0]);
   trt_opt_ = config_.trt_opt;
   const std::string model_path = param.model_path[0];
-  const char* model_postfix = strrchr(model_path.c_str(), '.');
-  std::string model_postfix_str(model_postfix);
-  if (model_postfix_str == std::string(".onnx")) {
-    LoadONNX(model_path);
-    NMSPlugin();
-    BuildEngine();
-    SaveTrtSerialized(model_path);
-  } else if (model_postfix_str == std::string(".trt")) {
-    LoadTrt(model_path);
-  }
+  LoadModel(model_path);
   InitIO();
   SHDASSERT(input_tensors_[0].GetDims().d[2] == config_.opt.input_opt.height &&
                 input_tensors_[0].GetDims().d[3] == config_.opt.input_opt.width,
@@ -51,7 +67,7 @@ bool TrtYOLOV8Det::Process(const PredictorInput input) {
                                  output_tensors_[output_idx].DeviceData());
     }
 
-    cv::Mat in = input.img.clone();
+    cv::Mat in = input.img;
     PreProcess(in);
     BlobFromImg(in, (float*)input_tensors_[0].HostData());
     input_tensors_[0].To(Device::GPU, stream_);

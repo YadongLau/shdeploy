@@ -2,8 +2,19 @@
 #ifndef SDP_CONFIG_H
 #define SDP_CONFIG_H
 
-#define SHDEPLOY_VERSION_MAJOR 
-#define SHDEPLOY_VERSION_MINOR 
+#define SHDEPLOY_VERSION_MAJOR 1
+#define SHDEPLOY_VERSION_MINOR 0
+#define SHDEPLOY_VERSION_PATCH 0
+
+
+
+#define SHDEPLOY_CONFIG_POSTFIX .shconfig
+#define SHDEPLOY_RAW_MODEL_POSTFIX .sh
+#define SHDEPLOY_T_MODEL_POSTFIX .sht
+
+
+#define STRINGIFY(x) #x
+#define TO_STRING(x) STRINGIFY(x)
 
 #ifndef ENABLE_LIB
 #define ENABLE_LIB
@@ -30,6 +41,12 @@
 #ifndef ENABLE_EXECUTE_LOG
 #define ENABLE_EXECUTE_LOG
 #endif
+
+#ifndef ENABLE_ENCRYPTION
+#define ENABLE_ENCRYPTION
+#endif
+
+
 #endif
 
 

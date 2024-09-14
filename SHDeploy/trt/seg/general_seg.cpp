@@ -7,15 +7,7 @@ bool TrtGeneralSeg::SetUp(const PredictorParam& param) {
   config_ = TrtSegYamlParser(param.config_path[0]);
   trt_opt_ = config_.trt_opt;
   const std::string model_path = param.model_path[0];
-  const char* model_postfix = strrchr(model_path.c_str(), '.');
-  std::string model_postfix_str(model_postfix);
-  if (model_postfix_str == std::string(".onnx")) {
-    LoadONNX(model_path);
-    BuildEngine();
-    SaveTrtSerialized(model_path);
-  } else if (model_postfix_str == std::string(".trt")) {
-    LoadTrt(model_path);
-  }
+  LoadModel(model_path);
   InitIO();
   SHDASSERT(input_tensors_[0].GetDims().d[2] == config_.opt.input_opt.height &&
                 input_tensors_[0].GetDims().d[3] == config_.opt.input_opt.width,

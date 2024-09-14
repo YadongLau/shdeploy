@@ -34,10 +34,10 @@ bool OVFastFlow::Process(const PredictorInput input) {
                              input_tensors_[0].GetGetPartialShape().get_shape(),
                              in.data);
   request_.set_tensor(input_tensors_[0].GetName(), ov_input_tensor);
-  request_.start_async();
+  request_.infer();
 }
 bool OVFastFlow::GetRes(SegPredictorOutput& res) {
-  request_.wait();
+  // request_.wait();
   auto output_tensor = request_.get_tensor(output_tensors_[0].GetName());
   int ori_w = input_shape_list_[0].second;
   int ori_h = input_shape_list_[0].first;

@@ -1,7 +1,10 @@
 #ifndef SHD_UTILS_H
 #define SHD_UTILS_H
 
+#include <io.h>
 #include <stdio.h>
+#include <sys/stat.h>
+#include <sys/types.h>
 
 #include <filesystem>
 #include <fstream>
@@ -12,7 +15,6 @@
 #include <vector>
 
 #include "config.h"
-
 
 #pragma warning(disable : 4996)
 
@@ -27,3 +29,5 @@
 #endif  // _WIN32
 
 #endif  // SHD_UTILS_H
+
+#define CHMOD_777(path) _chmod(path, _S_IREAD | _S_IWRITE | _S_IEXEC)

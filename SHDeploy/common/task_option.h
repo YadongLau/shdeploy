@@ -7,6 +7,9 @@
 #include <vector>
 
 #include "log.h"
+#ifdef ENABLE_ENCRYPTION
+#include "SHDeploy/common/encryption/include/decrypt.h"
+#endif
 namespace SHDeploy {
 //  placeholder for task-unrelated
 struct _emptyOption {};
@@ -124,7 +127,12 @@ class _BaseYamlParser {
   _BaseYamlParser() {}
   _BaseYamlParser(std::string yaml_path) {
     try {
-      config = YAML::LoadFile(yaml_path);
+      #ifdef ENABLE_ENCRYPTION
+      std::string decrypted_str = encryption::DecryptFromFile(yaml_path);
+      std::istringstream isst_data(decrypted_str);
+      config = YAML::Load(isst_data);
+      #endif
+      
     } catch (const YAML::Exception& e) {
       SHDASSERT(false, "Error loading YAML file: %s", yaml_path.c_str());
     }

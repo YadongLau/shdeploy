@@ -3,7 +3,10 @@
 #include <NvInfer.h>
 #include <NvInferPlugin.h>
 #include <NvOnnxParser.h>
+#include <cuda.h>
+#include <cuda_device_runtime_api.h>
 #include <cuda_runtime_api.h>
+#include <device_launch_parameters.h>
 
 #include "SHDeploy/common/common.h"
 #include "SHDeploy/common/config.h"
@@ -16,7 +19,7 @@ DataType TrtType2DataType(const nvinfer1::DataType& dtype);
 
 class TrtTensor {
  public:
-  TrtTensor(){};
+  TrtTensor() {};
   TrtTensor(const std::string& name, const nvinfer1::Dims& dim,
             const nvinfer1::DataType& dtype);
   void Reshape(const std::vector<int64_t>& shape);
@@ -31,7 +34,7 @@ class TrtTensor {
   std::string GetName();
   nvinfer1::Dims GetDims();
   std::string String();
-  ~TrtTensor(){};
+  ~TrtTensor() {};
   TrtTensor(TrtTensor&& other);
   TrtTensor& TrtTensor::operator=(TrtTensor&& other);
 

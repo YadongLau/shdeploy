@@ -1,6 +1,7 @@
 #include "task_option.h"
 
 namespace SHDeploy {
+
 void BaseYamlParser::Parse() {
   ParseInputOption();
   ParseModelOption();
