@@ -31,3 +31,9 @@
 #endif  // SHD_UTILS_H
 
 #define CHMOD_777(path) _chmod(path, _S_IREAD | _S_IWRITE | _S_IEXEC)
+
+// 转换宏定义为字符串
+#define TO_STRING(x) std::string(STRINGIFY(x))
+#define STRINGIFY(x) #x
+// 获取文件后缀std::string
+#define FILE_POSTFIX(x) std::string(strrchr(x.c_str(), '.'))

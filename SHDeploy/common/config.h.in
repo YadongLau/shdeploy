@@ -13,8 +13,6 @@
 #define SHDEPLOY_T_MODEL_POSTFIX @SHDEPLOY_T_MODEL_POSTFIX@
 
 
-#define STRINGIFY(x) #x
-#define TO_STRING(x) STRINGIFY(x)
 
 #ifndef ENABLE_LIB
 #cmakedefine ENABLE_LIB

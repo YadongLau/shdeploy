@@ -29,8 +29,17 @@ class SHDeployInfer::SHDeployInferImpl_ {
       if (std::filesystem::exists(model_path +
                                   TO_STRING(SHDEPLOY_T_MODEL_POSTFIX))) {
         param.model_path[0] += TO_STRING(SHDEPLOY_T_MODEL_POSTFIX);
+      } else if (std::filesystem::exists(model_path + ".trt")) {
+        // version compatibility
+        param.model_path[0] += ".trt";
       } else {
-        param.model_path[0] += TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX);
+        if (std::filesystem::exists(model_path +
+                                    TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX))) {
+          param.model_path[0] += TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX);
+        } else {
+          // version compatibility
+          param.model_path[0] += ".onnx";
+        }
       }
 #else
       SHDASSERT(false, "Unexpected HWDevice: %s", Str(param.hw_device).c_str());
@@ -38,7 +47,13 @@ class SHDeployInfer::SHDeployInferImpl_ {
     } else if (param.hw_device == HWDevice::INTEL_CPU) {
 #ifdef ENABLE_OPENVINO
       impl_ = std::make_unique<OVBackend>(model_name);
-      param.model_path[0] += TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX);
+      if (std::filesystem::exists(model_path +
+                                  TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX))) {
+        param.model_path[0] += TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX);
+      } else {
+        // version compatibility
+        param.model_path[0] += ".onnx";
+      }
 #else
       SHDASSERT(false, "Unexpected HWDevice: %s", Str(param.hw_device).c_str());
 #endif
@@ -54,8 +69,14 @@ SHDeployInfer::SHDeployInfer()
 SHDeployInfer::~SHDeployInfer() = default;
 bool SHDeployInfer::SetUp(const std::string model_dir, HWDevice hw_device) {
   PredictorParam param;
-  param.config_path.emplace_back(model_dir + "/config" +
-                                 TO_STRING(SHDEPLOY_CONFIG_POSTFIX));
+  if (std::filesystem::exists(model_dir + "/config" +
+                              TO_STRING(SHDEPLOY_CONFIG_POSTFIX))) {
+    param.config_path.emplace_back(model_dir + "/config" +
+                                   TO_STRING(SHDEPLOY_CONFIG_POSTFIX));
+  } else {
+    // version compatibility
+    param.config_path.emplace_back(model_dir + "/config" + ".yaml");
+  }
   param.model_path.emplace_back(model_dir + "/model");
   param.hw_device = hw_device;
   impl_ptr_ = std::make_unique<SHDeployInferImpl_>(param);

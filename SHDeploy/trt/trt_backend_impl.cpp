@@ -18,40 +18,45 @@ bool TrtBackendImpl::LoadONNX(const std::string& model_path) {
   parser_ = std::unique_ptr<nvonnxparser::IParser>(
       nvonnxparser::createParser(*network_, TrtLogger));
 #ifdef ENABLE_ENCRYPTION
-  std::string decrypted_model_str = encryption::DecryptFromFile(model_path);
-  parser_->parse(decrypted_model_str.data(), decrypted_model_str.size());
+  // version compatibility
+  if (FILE_POSTFIX(model_path) == ".onnx") {
+    parser_->parseFromFile(model_path.c_str(), 2);
+  } else {
+    std::string decrypted_model_str = encryption::DecryptFromFile(model_path);
+    parser_->parse(decrypted_model_str.data(), decrypted_model_str.size());
+  }
 #else
-  parser_->parseFromFile(model_path.c_str(), 2);
 #endif
   return true;
 }
 
 bool TrtBackendImpl::LoadTrt(const std::string& model_path) {
   try {
-#ifdef ENABLE_ENCRYPTION
-    std::string buf = encryption::DecryptFromFile(model_path);
-    size_t kMdsize = buf.size();
-#else
-    std::ifstream ifile(model_path, std::ios::in | std::ios::binary);
-    if (!ifile) {
-      SHDASSERT(false, "read serialzed file failed : %s", model_path);
-      return false;
-    }
-    ifile.seekg(0, std::ios::end);
-    const int kMdsize = ifile.tellg();
-    ifile.clear();
-    ifile.seekg(0, std::ios::beg);
-    std::vector<char> buf(kMdsize);
-    ifile.read(&buf[0], kMdsize);
-    ifile.close();
-#endif
-
     runtime_ = std::unique_ptr<nvinfer1::IRuntime>(
         nvinfer1::createInferRuntime(TrtLogger));
-
     initLibNvInferPlugins(&TrtLogger, "");
-    engine_ = std::shared_ptr<nvinfer1::ICudaEngine>(
-        runtime_->deserializeCudaEngine((void*)&buf[0], kMdsize, nullptr));
+    // version compatibility
+    if (FILE_POSTFIX(model_path) == ".trt") {
+      std::ifstream ifile(model_path, std::ios::in | std::ios::binary);
+      if (!ifile) {
+        SHDASSERT(false, "read serialzed file failed : %s", model_path);
+        return false;
+      }
+      ifile.seekg(0, std::ios::end);
+      const int kMdsize = ifile.tellg();
+      ifile.clear();
+      ifile.seekg(0, std::ios::beg);
+      std::vector<char> buf(kMdsize);
+      ifile.read(&buf[0], kMdsize);
+      ifile.close();
+      engine_ = std::shared_ptr<nvinfer1::ICudaEngine>(
+          runtime_->deserializeCudaEngine((void*)&buf[0], kMdsize, nullptr));
+    } else {
+      std::string buf = encryption::DecryptFromFile(model_path);
+      size_t kMdsize = buf.size();
+      engine_ = std::shared_ptr<nvinfer1::ICudaEngine>(
+          runtime_->deserializeCudaEngine((void*)&buf[0], kMdsize, nullptr));
+    }
     if (engine_ == nullptr) {
       SHDINFO << "engine deserialize failed, engine_ is nullptr" << std::endl;
       return false;
@@ -67,18 +72,20 @@ bool TrtBackendImpl::LoadTrt(const std::string& model_path) {
 }
 bool TrtBackendImpl::LoadModel(const std::string& model_path) {
   try {
-    const char* model_postfix = strrchr(model_path.c_str(), '.');
-    std::string model_postfix_str(model_postfix);
-    if (model_postfix_str == TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX)) {
+    if (FILE_POSTFIX(model_path) == TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX) ||
+        FILE_POSTFIX(model_path) == ".onnx") {
       LoadONNX(model_path);
       BuildEngine();
       SaveTrtSerialized(model_path);
-    } else if (model_postfix_str == TO_STRING(SHDEPLOY_T_MODEL_POSTFIX)) {
+    } else if (FILE_POSTFIX(model_path) ==
+                   TO_STRING(SHDEPLOY_T_MODEL_POSTFIX) ||
+               FILE_POSTFIX(model_path) == ".trt") {
       if (!LoadTrt(model_path)) {
         SHDWARNING << "load t model failed, will try regenerating t file again"
                    << std::endl;
         std::string onnx_model_path(
-            model_path, 0, model_path.size() - model_postfix_str.length());
+            model_path, 0,
+            model_path.size() - FILE_POSTFIX(model_path).length());
         onnx_model_path =
             onnx_model_path + TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX);
         if (std::filesystem::exists(onnx_model_path)) {
@@ -141,25 +148,16 @@ bool TrtBackendImpl::BuildEngine() {
 
 bool TrtBackendImpl::SaveTrtSerialized(const std::string& model_path) {
   try {
-    const char* kPtext = strrchr(model_path.c_str(), '.');
-    std::string postfix_text(kPtext);
     auto serialize_model_ = engine_->serialize();
     std::string save_path = model_path;
     const std::string out_trt_file = save_path.replace(
-        save_path.size() - postfix_text.size(), postfix_text.size(),
-        TO_STRING(SHDEPLOY_T_MODEL_POSTFIX));
+        save_path.size() - FILE_POSTFIX(model_path).size(),
+        FILE_POSTFIX(model_path).size(), TO_STRING(SHDEPLOY_T_MODEL_POSTFIX));
     CHMOD_777(out_trt_file.c_str());
-#ifdef ENABLE_ENCRYPTION
     // serialize_model_->data() 转 std::string
     std::string serialize_model_str = std::string(
         (const char*)serialize_model_->data(), serialize_model_->size());
     encryption::EncryptToFile(serialize_model_str, out_trt_file);
-#else
-    FILE* out_file;
-    fopen_s(&out_file, out_trt_file.c_str(), "wb");
-    fwrite(serialize_model_->data(), 1, serialize_model_->size(), out_file);
-    fclose(out_file);
-#endif
     return true;
   } catch (const std::exception& e) {
     SHDERROR << e.what() << std::endl;

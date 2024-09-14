@@ -13,8 +13,6 @@
 #define SHDEPLOY_T_MODEL_POSTFIX .sht
 
 
-#define STRINGIFY(x) #x
-#define TO_STRING(x) STRINGIFY(x)
 
 #ifndef ENABLE_LIB
 #define ENABLE_LIB

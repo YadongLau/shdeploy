@@ -128,11 +128,15 @@ class _BaseYamlParser {
   _BaseYamlParser(std::string yaml_path) {
     try {
       #ifdef ENABLE_ENCRYPTION
-      std::string decrypted_str = encryption::DecryptFromFile(yaml_path);
-      std::istringstream isst_data(decrypted_str);
-      config = YAML::Load(isst_data);
-      #endif
-      
+        // version compatibility
+        if(FILE_POSTFIX(yaml_path) == ".yaml"){
+          config = YAML::LoadFile(yaml_path);
+        }else{
+          std::string decrypted_str = encryption::DecryptFromFile(yaml_path);
+          std::istringstream isst_data(decrypted_str);
+          config = YAML::Load(isst_data);
+        }
+      #endif 
     } catch (const YAML::Exception& e) {
       SHDASSERT(false, "Error loading YAML file: %s", yaml_path.c_str());
     }
