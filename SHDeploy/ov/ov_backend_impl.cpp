@@ -12,11 +12,8 @@ bool OVBackendImpl::LoadONNX(const std::string& model_path) {
   // serialize_model_->data() 转 std::string
   try {
     if (FILE_POSTFIX(model_path) == ".onnx" ) {
-      std::cout << "raw_model" << std::endl;
       raw_model_ = core_.read_model(model_path);
     } else {
-      std::cout << "raw_model2" << std::endl;
-
       std::string buf = encryption::DecryptFromFile(model_path);
       size_t kMdsize = buf.size();
       ov::Tensor tensor_temp;
