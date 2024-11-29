@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(SHDeploy VERSION 1.0.0.1 LANGUAGES C CXX)
+project(SHDeploy VERSION 1.0.0.3 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 option(ENABLE_GPU "cuda" ON)
 option(ENABLE_TENOSRRT "tensort" ON)

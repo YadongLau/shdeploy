@@ -86,10 +86,13 @@ bool TrtBackendImpl::LoadModel(const std::string& model_path) {
         std::string onnx_model_path(
             model_path, 0,
             model_path.size() - FILE_POSTFIX(model_path).length());
-        onnx_model_path =
-            onnx_model_path + TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX);
-        if (std::filesystem::exists(onnx_model_path)) {
-          LoadONNX(model_path);
+        if (std::filesystem::exists(onnx_model_path +
+                                    TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX))) {
+          LoadONNX(onnx_model_path + TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX));
+          BuildEngine();
+          SaveTrtSerialized(model_path);
+        } else if (std::filesystem::exists(onnx_model_path + ".onnx")) {
+          LoadONNX(onnx_model_path + ".onnx");
           BuildEngine();
           SaveTrtSerialized(model_path);
         } else {
@@ -175,12 +178,12 @@ bool TrtBackendImpl::InitIO() {
     auto t_dim = engine_->getBindingDimensions(i);
     if (engine_->bindingIsInput(i)) {
       input_tensors_.emplace_back(std::move(TrtTensor(name, t_dim, t_dtype)));
-      // SHDINFO << input_tensors_.back().String() << std::endl;
-      // SHDINFO << engine_->getBindingFormatDesc(i) << std::endl;
+      SHDINFO << input_tensors_.back().String() << std::endl;
+      SHDINFO << engine_->getBindingFormatDesc(i) << std::endl;
     } else {
       output_tensors_.emplace_back(std::move(TrtTensor(name, t_dim, t_dtype)));
-      // SHDINFO << output_tensors_.back().String() << std::endl;
-      // SHDINFO << engine_->getBindingFormatDesc(i) << std::endl;
+      SHDINFO << output_tensors_.back().String() << std::endl;
+      SHDINFO << engine_->getBindingFormatDesc(i) << std::endl;
     }
   }
   return true;

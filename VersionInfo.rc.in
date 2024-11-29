@@ -15,11 +15,11 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "FileDescription", "SHDeploy"
+            VALUE "FileDescription", "SHDeploy (comments: Support GGSeg)"
             VALUE "FileVersion", "${PROJECT_VERSION_MAJOR}, ${PROJECT_VERSION_MINOR}, ${PROJECT_VERSION_PATCH}, ${PROJECT_VERSION_TWEAK}"
             VALUE "InternalName", "SHDeploy"
             VALUE "LegalCopyright", "Copyright (C) 2024 Shine Technology.All Rights Reserved."
-            VALUE "OriginalFilename", ""
+            VALUE "OriginalFilenames", ""
             VALUE "ProductName", "SHDeploy"
             VALUE "ProductVersion", "${PROJECT_VERSION_MAJOR}, ${PROJECT_VERSION_MINOR}, ${PROJECT_VERSION_PATCH}, ${PROJECT_VERSION_TWEAK}"
         END
