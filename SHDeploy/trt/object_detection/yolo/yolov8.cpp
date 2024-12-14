@@ -28,7 +28,6 @@ bool TrtYOLOV8Det::LoadModel(const std::string& model_path) {
 }
 
 bool TrtYOLOV8Det::SetUp(const PredictorParam& param) {
-  cudaStreamCreate(&stream_);
   config_ = TrtDetYamlParser(param.config_path[0]);
   trt_opt_ = config_.trt_opt;
   const std::string model_path = param.model_path[0];
@@ -43,43 +42,37 @@ bool TrtYOLOV8Det::SetUp(const PredictorParam& param) {
 }
 
 bool TrtYOLOV8Det::Process(const PredictorInput input) {
-  try {
-    input_shape_list_.clear();
-    scales_.clear();
+  input_shape_list_.clear();
+  scales_.clear();
 
-    input_shape_list_.emplace_back(
-        std::pair<int, int>(input.img.rows, input.img.cols));
+  input_shape_list_.emplace_back(
+      std::pair<int, int>(input.img.rows, input.img.cols));
 
-    nvinfer1::Dims4 inputDims = {
-        input_tensors_[0].GetDims().d[0], input_tensors_[0].GetDims().d[1],
-        input_tensors_[0].GetDims().d[2], input_tensors_[0].GetDims().d[3]};
+  nvinfer1::Dims4 inputDims = {
+      input_tensors_[0].GetDims().d[0], input_tensors_[0].GetDims().d[1],
+      input_tensors_[0].GetDims().d[2], input_tensors_[0].GetDims().d[3]};
 
-    context_->setInputShape(input_tensors_[0].GetName().c_str(), inputDims);
+  context_->setInputShape(input_tensors_[0].GetName().c_str(), inputDims);
 
-    for (int input_idx = 0; input_idx < input_tensors_.size(); ++input_idx) {
-      context_->setTensorAddress(input_tensors_[input_idx].GetName().c_str(),
-                                 input_tensors_[input_idx].DeviceData());
-    }
-
-    for (int output_idx = 0; output_idx < output_tensors_.size();
-         ++output_idx) {
-      context_->setTensorAddress(output_tensors_[output_idx].GetName().c_str(),
-                                 output_tensors_[output_idx].DeviceData());
-    }
-
-    cv::Mat in = input.img;
-    PreProcess(in);
-    BlobFromImg(in, (float*)input_tensors_[0].HostData());
-    input_tensors_[0].To(Device::GPU, stream_);
-    context_->enqueueV3(stream_);
-    for (auto& out_tensor : output_tensors_) {
-      out_tensor.To(Device::CPU, stream_);
-    }
-    return true;
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-    return false;
+  for (int input_idx = 0; input_idx < input_tensors_.size(); ++input_idx) {
+    context_->setTensorAddress(input_tensors_[input_idx].GetName().c_str(),
+                               input_tensors_[input_idx].DeviceData());
   }
+
+  for (int output_idx = 0; output_idx < output_tensors_.size(); ++output_idx) {
+    context_->setTensorAddress(output_tensors_[output_idx].GetName().c_str(),
+                               output_tensors_[output_idx].DeviceData());
+  }
+
+  cv::Mat in = input.img;
+  PreProcess(in);
+  BlobFromImg(in, (float*)input_tensors_[0].HostData());
+  input_tensors_[0].To(Device::GPU, *stream_);
+  context_->enqueueV3(*stream_);
+  for (auto& out_tensor : output_tensors_) {
+    out_tensor.To(Device::CPU, *stream_);
+  }
+  return true;
 }
 
 bool TrtYOLOV8Det::GetRes(DetPredictorOutput& res) {
@@ -90,109 +83,93 @@ bool TrtYOLOV8Det::GetRes(DetPredictorOutput& res) {
                   scores,
                   classes
   */
-  cudaStreamSynchronize(stream_);
+  cudaStreamSynchronize(*stream_);
   res.instances.clear();
-  try {
-    int det_w = input_tensors_[0].GetDims().d[3];
-    int det_h = input_tensors_[0].GetDims().d[2];
-    int ori_w = input_shape_list_[0].second;
-    int ori_h = input_shape_list_[0].first;
-    int x_offset = (det_w * scales_[0] - ori_w) / 2;
-    int y_offset = (det_h * scales_[0] - ori_h) / 2;
-    int* det_num = static_cast<int*>(output_tensors_[0].HostData());
-    float* bboxes = static_cast<float*>(output_tensors_[1].HostData());
-    float* scores = static_cast<float*>(output_tensors_[2].HostData());
-    int* classes = static_cast<int*>(output_tensors_[3].HostData());
-    for (int i = 0; i < det_num[0]; i++) {
-      DetInstance ins;
-      float score = scores[i];
-      float x0 = bboxes[i * 4] * scales_[0] - x_offset;
-      float y0 = bboxes[i * 4 + 1] * scales_[0] - y_offset;
-      float x1 = bboxes[i * 4 + 2] * scales_[0] - x_offset;
-      float y1 = bboxes[i * 4 + 3] * scales_[0] - y_offset;
-      x0 = std::max(std::min(x0, (float)(ori_w - 1)), 0.f);
-      y0 = std::max(std::min(y0, (float)(ori_h - 1)), 0.f);
-      x1 = std::max(std::min(x1, (float)(ori_w - 1)), 0.f);
-      y1 = std::max(std::min(y1, (float)(ori_h - 1)), 0.f);
-      ins.score = score;
-      ins.id = classes[i];
-      ins.x = x0;
-      ins.y = y0;
-      ins.w = x1 - x0;
-      ins.h = y1 - y0;
-      res.instances.push_back(ins);
-    }
-    return true;
-
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-    return false;
+  int det_w = input_tensors_[0].GetDims().d[3];
+  int det_h = input_tensors_[0].GetDims().d[2];
+  int ori_w = input_shape_list_[0].second;
+  int ori_h = input_shape_list_[0].first;
+  int x_offset = (det_w * scales_[0] - ori_w) / 2;
+  int y_offset = (det_h * scales_[0] - ori_h) / 2;
+  int* det_num = static_cast<int*>(output_tensors_[0].HostData());
+  float* bboxes = static_cast<float*>(output_tensors_[1].HostData());
+  float* scores = static_cast<float*>(output_tensors_[2].HostData());
+  int* classes = static_cast<int*>(output_tensors_[3].HostData());
+  for (int i = 0; i < det_num[0]; i++) {
+    DetInstance ins;
+    float score = scores[i];
+    float x0 = bboxes[i * 4] * scales_[0] - x_offset;
+    float y0 = bboxes[i * 4 + 1] * scales_[0] - y_offset;
+    float x1 = bboxes[i * 4 + 2] * scales_[0] - x_offset;
+    float y1 = bboxes[i * 4 + 3] * scales_[0] - y_offset;
+    x0 = std::max(std::min(x0, (float)(ori_w - 1)), 0.f);
+    y0 = std::max(std::min(y0, (float)(ori_h - 1)), 0.f);
+    x1 = std::max(std::min(x1, (float)(ori_w - 1)), 0.f);
+    y1 = std::max(std::min(y1, (float)(ori_h - 1)), 0.f);
+    ins.score = score;
+    ins.id = classes[i];
+    ins.x = x0;
+    ins.y = y0;
+    ins.w = x1 - x0;
+    ins.h = y1 - y0;
+    res.instances.push_back(ins);
   }
+  return true;
 }
 
 bool TrtYOLOV8Det::PreProcess(cv::Mat& img) {
-  try {
-    scales_.emplace_back(LetterBox(
-        img, img, {config_.opt.input_opt.width, config_.opt.input_opt.height},
-        32,
-        {
-            114,
-            114,
-            114,
-        },
-        true));
-    cv::cvtColor(img, img, cv::COLOR_BGR2RGB);
-    return true;
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-    return false;
-  }
+  scales_.emplace_back(LetterBox(
+      img, img, {config_.opt.input_opt.width, config_.opt.input_opt.height}, 32,
+      {
+          114,
+          114,
+          114,
+      },
+      true));
+  cv::cvtColor(img, img, cv::COLOR_BGR2RGB);
+  return true;
 }
+
 float TrtYOLOV8Det::LetterBox(const cv::Mat& image, cv::Mat& out_image,
                               const cv::Size& new_shape, int stride,
                               const cv::Scalar& color, bool fixed_shape,
                               bool scale_up) {
-  try {
-    cv::Size shape = image.size();
-    float r = std::min((float)new_shape.height / (float)shape.height,
-                       (float)new_shape.width / (float)shape.width);
+  cv::Size shape = image.size();
+  float r = std::min((float)new_shape.height / (float)shape.height,
+                     (float)new_shape.width / (float)shape.width);
 
-    if (!scale_up) {
-      r = std::min(r, 1.0f);
-    }
-    int unpad_width = (int)std::round((float)shape.width * r);
-    int unpad_height = (int)std::round((float)shape.height * r);
-
-    cv::Mat tmp;
-
-    if (shape.width != unpad_width || shape.height != unpad_height) {
-      cv::resize(image, tmp, cv::Size(unpad_width, unpad_height));
-    } else {
-      tmp = image.clone();
-    }
-
-    float dw = new_shape.width - unpad_width;
-    float dh = new_shape.height - unpad_height;
-    if (!fixed_shape) {
-      dw = (float)((int)dw % stride);
-      dh = (float)((int)dh % stride);
-    }
-
-    dw /= 2.0f;
-    dh /= 2.0f;
-
-    int top = int(std::round(dh - 0.1f));
-    int bottom = int(std::round(dh + 0.1f));
-    int left = int(std::round(dw - 0.1f));
-    int right = int(std::round(dw + 0.1f));
-
-    cv::copyMakeBorder(tmp, out_image, top, bottom, left, right,
-                       cv::BORDER_CONSTANT, color);
-    return 1.0f / r;
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-    return 1.0f;
+  if (!scale_up) {
+    r = std::min(r, 1.0f);
   }
+  int unpad_width = (int)std::round((float)shape.width * r);
+  int unpad_height = (int)std::round((float)shape.height * r);
+
+  cv::Mat tmp;
+
+  if (shape.width != unpad_width || shape.height != unpad_height) {
+    cv::resize(image, tmp, cv::Size(unpad_width, unpad_height));
+  } else {
+    tmp = image.clone();
+  }
+
+  float dw = new_shape.width - unpad_width;
+  float dh = new_shape.height - unpad_height;
+  if (!fixed_shape) {
+    dw = (float)((int)dw % stride);
+    dh = (float)((int)dh % stride);
+  }
+
+  dw /= 2.0f;
+  dh /= 2.0f;
+
+  int top = int(std::round(dh - 0.1f));
+  int bottom = int(std::round(dh + 0.1f));
+  int left = int(std::round(dw - 0.1f));
+  int right = int(std::round(dw + 0.1f));
+
+  cv::copyMakeBorder(tmp, out_image, top, bottom, left, right,
+                     cv::BORDER_CONSTANT, color);
+  return 1.0f / r;
 }
 
 bool TrtYOLOV8Det::BlobFromImg(const cv::Mat& img, float* blob) {

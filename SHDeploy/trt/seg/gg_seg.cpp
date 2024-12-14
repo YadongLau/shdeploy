@@ -1,9 +1,7 @@
 #include "gg_seg.h"
 
 namespace SHDeploy {
-
 bool TrtGGSeg::SetUp(const PredictorParam& param) {
-  cudaStreamCreate(&stream_);
   config_ = TrtSegYamlParser(param.config_path[0]);
   trt_opt_ = config_.trt_opt;
   const std::string model_path = param.model_path[0];
@@ -30,21 +28,21 @@ bool TrtGGSeg::Process(const PredictorInput input) {
   PreProcess(in);
   BlobFromImg(in, (float*)input_tensors_[0].HostData());
 
-  input_tensors_[0].To(Device::GPU, stream_);
+  input_tensors_[0].To(Device::GPU, *stream_);
 
   context_->setTensorAddress(input_tensors_[0].GetName().c_str(),
                              input_tensors_[0].DeviceData());
   context_->setTensorAddress(output_tensors_[0].GetName().c_str(),
                              output_tensors_[0].DeviceData());
 
-  context_->enqueueV3(stream_);
+  context_->enqueueV3(*stream_);
 
-  output_tensors_[0].To(Device::CPU, stream_);
+  output_tensors_[0].To(Device::CPU, *stream_);
   return true;
 }
 
 bool TrtGGSeg::GetRes(SegPredictorOutput& res) {
-  cudaStreamSynchronize(stream_);
+  cudaStreamSynchronize(*stream_);
   int32_t* h_out1 = reinterpret_cast<int32_t*>(output_tensors_[0].HostData());
   int class_num = config_.opt.task_opt.class_num + 1;
   int det_w = output_tensors_[0].GetDims().d[3];

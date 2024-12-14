@@ -13,10 +13,19 @@ class Logger : public nvinfer1::ILogger {
     }
   };
 };
+
+// static auto StreamDeleter = [](cudaStream_t* pStream) {
+//   if (pStream) {
+//     static_cast<void>(cudaStreamDestroy(*pStream));
+//     delete pStream;
+//   }
+// };
 extern Logger TrtLogger;
 
 class TrtBackendImpl {
  public:
+  virtual ~TrtBackendImpl();
+  virtual bool StreamInit();
   virtual bool LoadONNX(const std::string& model_path);
   virtual bool LoadTrt(const std::string& model_path);
   virtual bool LoadModel(const std::string& model_path);
@@ -35,8 +44,6 @@ class TrtBackendImpl {
   virtual bool GetBatchRes(std::vector<DetPredictorOutput>& res);
   virtual bool GetBatchRes(std::vector<InsSegPredictiorOutput>& res);
 
-  virtual ~TrtBackendImpl();
-
  protected:
   TrtOption trt_opt_;
   std::vector<TrtTensor> input_tensors_;
@@ -48,7 +55,7 @@ class TrtBackendImpl {
   std::unique_ptr<nvinfer1::IRuntime> runtime_;
   std::shared_ptr<nvinfer1::ICudaEngine> engine_;
   std::shared_ptr<nvinfer1::IExecutionContext> context_;
-  cudaStream_t stream_;
+  std::unique_ptr<cudaStream_t, std::function<void(cudaStream_t*)>> stream_;
 };
 
 class TrtModelFactory {

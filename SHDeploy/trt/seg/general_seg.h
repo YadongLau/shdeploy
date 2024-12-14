@@ -5,7 +5,6 @@ namespace SHDeploy {
 
 class TrtGeneralSeg : public TrtBackendImpl {
  public:
-  ~TrtGeneralSeg() {};
   bool SetUp(const PredictorParam& param);
   bool Process(const PredictorInput input);
   bool GetRes(SegPredictorOutput& res);

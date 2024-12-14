@@ -19,15 +19,15 @@ namespace SHDeploy {
 #endif
 #define SHDERROR                              \
   LogExecute::GetInstance(spdlog::level::err) \
-      // << __REL_FILE__ << "(" << __LINE__ << ")::" << __FUNCTION__ << "\t"
+      << __REL_FILE__ << "(" << __LINE__ << ")::" << __FUNCTION__ << "\t"
 
 #define SHDWARNING                             \
   LogExecute::GetInstance(spdlog::level::warn) \
-      // << __REL_FILE__ << "(" << __LINE__ << ")::" << __FUNCTION__ << "\t"
+      << __REL_FILE__ << "(" << __LINE__ << ")::" << __FUNCTION__ << "\t"
 
 #define SHDINFO                                \
   LogExecute::GetInstance(spdlog::level::info) \
-      // << __REL_FILE__ << "(" << __LINE__ << ")::" << __FUNCTION__ << "\t"
+      << __REL_FILE__ << "(" << __LINE__ << ")::" << __FUNCTION__ << "\t"
 
 #define SHDASSERT(condition, format, ...)                       \
   if (!(condition)) {                                           \
@@ -37,6 +37,7 @@ namespace SHDeploy {
     SHDERROR << buffer.data() << std::endl;                     \
     std::abort();                                               \
   }
+
 class LogExecute {
  public:
   spdlog::level::level_enum log_level_;

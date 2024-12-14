@@ -25,6 +25,7 @@ class TrtBackend : public SHDeployInferImpl {
  private:
   class TrtImpl_;
   std::unique_ptr<TrtImpl_> trtBackend_impl_;
+  mutable std::mutex mutex_;
 };
 
 }  // namespace SHDeploy

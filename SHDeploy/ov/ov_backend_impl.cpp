@@ -11,7 +11,7 @@ bool OVBackendImpl::LoadONNX(const std::string& model_path) {
 #ifdef ENABLE_ENCRYPTION
   // serialize_model_->data() 转 std::string
   try {
-    if (FILE_POSTFIX(model_path) == ".onnx" ) {
+    if (FILE_POSTFIX(model_path) == ".onnx") {
       raw_model_ = core_.read_model(model_path);
     } else {
       std::string buf = encryption::DecryptFromFile(model_path);
@@ -137,5 +137,5 @@ bool OVBackendImpl::GetBatchRes(std::vector<DetPredictorOutput>& res) {
 bool OVBackendImpl::GetBatchRes(std::vector<InsSegPredictiorOutput>& res) {
   return false;
 }
-OVBackendImpl::~OVBackendImpl() {}
+OVBackendImpl::~OVBackendImpl() = default;
 }  // namespace SHDeploy

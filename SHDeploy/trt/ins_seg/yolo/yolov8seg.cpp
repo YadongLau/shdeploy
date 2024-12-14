@@ -39,12 +39,12 @@ bool TrtYOLOV8Seg::Process(const PredictorInput input) {
   PreProcess(in);
   BlobFromImg(in, (float*)input_tensors_[0].HostData());
 
-  input_tensors_[0].To(Device::GPU, stream_);
+  input_tensors_[0].To(Device::GPU, *stream_);
 
-  context_->enqueueV3(stream_);
+  context_->enqueueV3(*stream_);
 
   for (auto& out_tensor : output_tensors_) {
-    out_tensor.To(Device::CPU, stream_);
+    out_tensor.To(Device::CPU, *stream_);
   }
   return true;
 }
@@ -57,7 +57,7 @@ bool TrtYOLOV8Seg::GetRes(DetPredictorOutput& res) {
                   scores,
                   classes
   */
-  cudaStreamSynchronize(stream_);
+  cudaStreamSynchronize(*stream_);
   res.instances.clear();
   int det_w = input_tensors_[0].GetDims().d[3];
   int det_h = input_tensors_[0].GetDims().d[2];

@@ -4,9 +4,9 @@
 
 #include "SHDeploy/common/common.h"
 #include "SHDeploy/common/config.h"
+#include "SHDeploy/common/error_handle.h"
 #include "SHDeploy/common/log.h"
 #include "SHDeploy/common/shd_tensor.h"
-
 namespace SHDeploy {
 
 DataType OVType2DataType(const ov::element::Type& dtype);

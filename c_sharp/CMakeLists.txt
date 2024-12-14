@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.0.0)
 message(${CMAKE_VERSION})
-project(SHDeploy_CLR VERSION 1.0.0.1)
+project(SHDeploy_CLR VERSION 1.0.0.2)
 
 set (CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set (CMAKE_CXX_STANDARD 17)

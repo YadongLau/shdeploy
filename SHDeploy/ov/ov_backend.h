@@ -23,6 +23,7 @@ class OVBackend : public SHDeployInferImpl {
 
  private:
   class OVImpl_;
+  mutable std::mutex mutex_;
 
   std::unique_ptr<OVImpl_> ovBackend_impl_;
 };

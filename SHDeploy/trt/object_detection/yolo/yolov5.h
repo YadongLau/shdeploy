@@ -5,7 +5,6 @@ namespace SHDeploy {
 
 class TrtYOLOV5Det : public TrtBackendImpl {
  public:
-  ~TrtYOLOV5Det() {};
   bool LoadModel(const std::string& model_path);
   bool SetUp(const PredictorParam& param);
   bool Process(const PredictorInput input);

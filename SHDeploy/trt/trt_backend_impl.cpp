@@ -7,31 +7,45 @@
 namespace SHDeploy {
 
 Logger TrtLogger = Logger();
+bool TrtBackendImpl::StreamInit() {
+  return HandleException([&]() {
+    stream_ = std::unique_ptr<cudaStream_t, std::function<void(cudaStream_t*)>>(
+        new cudaStream_t(), [](cudaStream_t* stream) {
+          if (stream) {
+            cudaStreamDestroy(*stream);
+            delete stream;
+          }
+        });
+    return true;
+  });
+}
 bool TrtBackendImpl::LoadONNX(const std::string& model_path) {
-  const auto explicitBatch =
-      1U << static_cast<uint32_t>(
-          nvinfer1::NetworkDefinitionCreationFlag::kEXPLICIT_BATCH);
-  builder_ = std::unique_ptr<nvinfer1::IBuilder>(
-      nvinfer1::createInferBuilder(TrtLogger));
-  network_ = std::unique_ptr<nvinfer1::INetworkDefinition>(
-      builder_->createNetworkV2(1U));
-  parser_ = std::unique_ptr<nvonnxparser::IParser>(
-      nvonnxparser::createParser(*network_, TrtLogger));
+  return HandleException([&]() {
+    const auto explicitBatch =
+        1U << static_cast<uint32_t>(
+            nvinfer1::NetworkDefinitionCreationFlag::kEXPLICIT_BATCH);
+    builder_ = std::unique_ptr<nvinfer1::IBuilder>(
+        nvinfer1::createInferBuilder(TrtLogger));
+    network_ = std::unique_ptr<nvinfer1::INetworkDefinition>(
+        builder_->createNetworkV2(1U));
+    parser_ = std::unique_ptr<nvonnxparser::IParser>(
+        nvonnxparser::createParser(*network_, TrtLogger));
 #ifdef ENABLE_ENCRYPTION
-  // version compatibility
-  if (FILE_POSTFIX(model_path) == ".onnx") {
-    parser_->parseFromFile(model_path.c_str(), 2);
-  } else {
-    std::string decrypted_model_str = encryption::DecryptFromFile(model_path);
-    parser_->parse(decrypted_model_str.data(), decrypted_model_str.size());
-  }
+    // version compatibility
+    if (FILE_POSTFIX(model_path) == ".onnx") {
+      parser_->parseFromFile(model_path.c_str(), 2);
+    } else {
+      std::string decrypted_model_str = encryption::DecryptFromFile(model_path);
+      parser_->parse(decrypted_model_str.data(), decrypted_model_str.size());
+    }
 #else
 #endif
-  return true;
+    return true;
+  });
 }
 
 bool TrtBackendImpl::LoadTrt(const std::string& model_path) {
-  try {
+  return HandleException([&]() {
     runtime_ = std::unique_ptr<nvinfer1::IRuntime>(
         nvinfer1::createInferRuntime(TrtLogger));
     initLibNvInferPlugins(&TrtLogger, "");
@@ -64,14 +78,11 @@ bool TrtBackendImpl::LoadTrt(const std::string& model_path) {
     context_ = std::unique_ptr<nvinfer1::IExecutionContext>(
         engine_->createExecutionContext());
     return true;
-
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-    return false;
-  }
+  });
 }
+
 bool TrtBackendImpl::LoadModel(const std::string& model_path) {
-  try {
+  return HandleException([&]() {
     if (FILE_POSTFIX(model_path) == TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX) ||
         FILE_POSTFIX(model_path) == ".onnx") {
       LoadONNX(model_path);
@@ -101,56 +112,57 @@ bool TrtBackendImpl::LoadModel(const std::string& model_path) {
         }
       }
     }
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-    return false;
-  }
+  });
 }
 bool TrtBackendImpl::BuildEngine() {
-  config_ = std::unique_ptr<nvinfer1::IBuilderConfig>(
-      builder_->createBuilderConfig());
-  config_->setPreviewFeature(
-      nvinfer1::PreviewFeature::kDISABLE_EXTERNAL_TACTIC_SOURCES_FOR_CORE_0805,
-      0);
-  if (trt_opt_.quant == TrtQuantType::FP16 &&
-      !builder_->platformHasFastFp16()) {
-    SHDWARNING
-        << "WARN: your platform has no fastFP16, will try to turn to TF32 Mode"
-        << std::endl;
-    trt_opt_.quant = TrtQuantType::FP32;
-  }
-  if (trt_opt_.quant == TrtQuantType::FP16) {
-    SHDINFO << "Build with FP16 Mode" << std::endl;
-    config_->setFlag(nvinfer1::BuilderFlag::kFP16);
-  } else {
-    if (!builder_->platformHasTf32()) {
-      SHDWARNING << "WARN: your platform has no TF32, will turn to Normal Mode"
+  return HandleException([&]() {
+    config_ = std::unique_ptr<nvinfer1::IBuilderConfig>(
+        builder_->createBuilderConfig());
+    config_->setPreviewFeature(
+        nvinfer1::PreviewFeature::
+            kDISABLE_EXTERNAL_TACTIC_SOURCES_FOR_CORE_0805,
+        0);
+    if (trt_opt_.quant == TrtQuantType::FP16 &&
+        !builder_->platformHasFastFp16()) {
+      SHDWARNING << "WARN: your platform has no fastFP16, will try to turn to "
+                    "TF32 Mode"
                  << std::endl;
-    } else {
-      SHDINFO << "Build with TF32 Mode" << std::endl;
-      config_->setFlag(nvinfer1::BuilderFlag::kTF32);
+      trt_opt_.quant = TrtQuantType::FP32;
     }
-  }
-  config_->setMemoryPoolLimit(nvinfer1::MemoryPoolType::kWORKSPACE,
-                              1U << trt_opt_.workspace_size);
-  if (context_) {
-    context_.reset();
-    engine_.reset();
-  }
-  // // TODO: dynamic batch
-  // if (trt_opt_.max_batch_size >= 1) {
-  //   builder_->setMaxBatchSize(trt_opt_.max_batch_size);
-  // }
-  // auto profile = builder_->createOptimizationProfile();
-  engine_ = std::shared_ptr<nvinfer1::ICudaEngine>(
-      builder_->buildEngineWithConfig(*network_, *config_));
-  context_ = std::unique_ptr<nvinfer1::IExecutionContext>(
-      engine_->createExecutionContext());
-  return true;
+    if (trt_opt_.quant == TrtQuantType::FP16) {
+      SHDINFO << "Build with FP16 Mode" << std::endl;
+      config_->setFlag(nvinfer1::BuilderFlag::kFP16);
+    } else {
+      if (!builder_->platformHasTf32()) {
+        SHDWARNING
+            << "WARN: your platform has no TF32, will turn to Normal Mode"
+            << std::endl;
+      } else {
+        SHDINFO << "Build with TF32 Mode" << std::endl;
+        config_->setFlag(nvinfer1::BuilderFlag::kTF32);
+      }
+    }
+    config_->setMemoryPoolLimit(nvinfer1::MemoryPoolType::kWORKSPACE,
+                                1U << trt_opt_.workspace_size);
+    if (context_) {
+      context_.reset();
+      engine_.reset();
+    }
+    // // TODO: dynamic batch
+    // if (trt_opt_.max_batch_size >= 1) {
+    //   builder_->setMaxBatchSize(trt_opt_.max_batch_size);
+    // }
+    // auto profile = builder_->createOptimizationProfile();
+    engine_ = std::shared_ptr<nvinfer1::ICudaEngine>(
+        builder_->buildEngineWithConfig(*network_, *config_));
+    context_ = std::unique_ptr<nvinfer1::IExecutionContext>(
+        engine_->createExecutionContext());
+    return true;
+  });
 }
 
 bool TrtBackendImpl::SaveTrtSerialized(const std::string& model_path) {
-  try {
+  return HandleException([&]() {
     auto serialize_model_ = engine_->serialize();
     std::string save_path = model_path;
     const std::string out_trt_file = save_path.replace(
@@ -162,31 +174,31 @@ bool TrtBackendImpl::SaveTrtSerialized(const std::string& model_path) {
         (const char*)serialize_model_->data(), serialize_model_->size());
     encryption::EncryptToFile(serialize_model_str, out_trt_file);
     return true;
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-    return false;
-  }
+  });
 }
 
 bool TrtBackendImpl::InitIO() {
-  input_tensors_.clear();
-  output_tensors_.clear();
-  auto num_binds = engine_->getNbBindings();
-  for (auto i = 0; i < num_binds; i++) {
-    std::string name = std::string(engine_->getBindingName(i));
-    auto t_dtype = engine_->getBindingDataType(i);
-    auto t_dim = engine_->getBindingDimensions(i);
-    if (engine_->bindingIsInput(i)) {
-      input_tensors_.emplace_back(std::move(TrtTensor(name, t_dim, t_dtype)));
-      SHDINFO << input_tensors_.back().String() << std::endl;
-      SHDINFO << engine_->getBindingFormatDesc(i) << std::endl;
-    } else {
-      output_tensors_.emplace_back(std::move(TrtTensor(name, t_dim, t_dtype)));
-      SHDINFO << output_tensors_.back().String() << std::endl;
-      SHDINFO << engine_->getBindingFormatDesc(i) << std::endl;
+  return HandleException([&]() {
+    input_tensors_.clear();
+    output_tensors_.clear();
+    auto num_binds = engine_->getNbBindings();
+    for (auto i = 0; i < num_binds; i++) {
+      std::string name = std::string(engine_->getBindingName(i));
+      auto t_dtype = engine_->getBindingDataType(i);
+      auto t_dim = engine_->getBindingDimensions(i);
+      if (engine_->bindingIsInput(i)) {
+        input_tensors_.emplace_back(std::move(TrtTensor(name, t_dim, t_dtype)));
+        SHDINFO << input_tensors_.back().String() << std::endl;
+        SHDINFO << engine_->getBindingFormatDesc(i) << std::endl;
+      } else {
+        output_tensors_.emplace_back(
+            std::move(TrtTensor(name, t_dim, t_dtype)));
+        SHDINFO << output_tensors_.back().String() << std::endl;
+        SHDINFO << engine_->getBindingFormatDesc(i) << std::endl;
+      }
     }
-  }
-  return true;
+    return true;
+  });
 }
 
 bool TrtBackendImpl::SetUp(const PredictorParam& param) { return false; }
@@ -217,5 +229,5 @@ bool TrtBackendImpl::GetBatchRes(std::vector<DetPredictorOutput>& res) {
 bool TrtBackendImpl::GetBatchRes(std::vector<InsSegPredictiorOutput>& res) {
   return false;
 }
-TrtBackendImpl::~TrtBackendImpl() { cudaStreamDestroy(stream_); }
+TrtBackendImpl::~TrtBackendImpl() = default;
 }  // namespace SHDeploy

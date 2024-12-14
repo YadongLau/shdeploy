@@ -5,7 +5,6 @@ namespace SHDeploy {
 
 class TrtFastFlow : public TrtBackendImpl {
  public:
-  ~TrtFastFlow() {};
   bool SetUp(const PredictorParam& param);
   bool Process(const PredictorInput input);
   bool GetRes(SegPredictorOutput& res);

@@ -1,6 +1,7 @@
 #include "yolov5.h"
 
 namespace SHDeploy {
+
 bool TrtYOLOV5Det::LoadModel(const std::string& model_path) {
   if (FILE_POSTFIX(model_path) == TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX) ||
       FILE_POSTFIX(model_path) == ".onnx") {
@@ -28,7 +29,6 @@ bool TrtYOLOV5Det::LoadModel(const std::string& model_path) {
 }
 
 bool TrtYOLOV5Det::SetUp(const PredictorParam& param) {
-  cudaStreamCreate(&stream_);
   config_ = TrtDetYamlParser(param.config_path[0]);
   trt_opt_ = config_.trt_opt;
   const std::string model_path = param.model_path[0];
@@ -57,7 +57,7 @@ bool TrtYOLOV5Det::Process(const PredictorInput input) {
   PreProcess(in);
   BlobFromImg(in, (float*)input_tensors_[0].HostData());
 
-  input_tensors_[0].To(Device::GPU, stream_);
+  input_tensors_[0].To(Device::GPU, *stream_);
 
   for (int input_idx = 0; input_idx < input_tensors_.size(); ++input_idx) {
     context_->setTensorAddress(input_tensors_[input_idx].GetName().c_str(),
@@ -68,10 +68,10 @@ bool TrtYOLOV5Det::Process(const PredictorInput input) {
                                output_tensors_[output_idx].DeviceData());
   }
 
-  context_->enqueueV3(stream_);
+  context_->enqueueV3(*stream_);
 
   for (auto& out_tensor : output_tensors_) {
-    out_tensor.To(Device::CPU, stream_);
+    out_tensor.To(Device::CPU, *stream_);
   }
   return true;
 }
@@ -84,7 +84,7 @@ bool TrtYOLOV5Det::GetRes(DetPredictorOutput& res) {
                   scores,
                   classes
   */
-  cudaStreamSynchronize(stream_);
+  cudaStreamSynchronize(*stream_);
   res.instances.clear();
   int det_w = input_tensors_[0].GetDims().d[3];
   int det_h = input_tensors_[0].GetDims().d[2];

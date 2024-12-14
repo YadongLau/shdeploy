@@ -1,9 +1,9 @@
 #include "shdeploy_infer.h"
 
+#include "common/error_handle.h"
 #include "common/log.h"
 #include "common/task_option.h"
 #include "shdeploy_infer_impl.h"
-
 #ifdef ENABLE_TENOSRRT
 #include "trt/trt_backend.h"
 #endif
@@ -12,6 +12,27 @@
 #endif
 
 namespace SHDeploy {
+class BackendFactory {
+ public:
+  static std::unique_ptr<SHDeployInferImpl> CreateBackend(
+      const std::string& model_name, HWDevice hw_device,
+      const std::string& model_path, PredictorParam& param) {
+    if (hw_device == HWDevice::NVIDIA_GPU) {
+#ifdef ENABLE_TENOSRRT
+      return std::make_unique<TrtBackend>(model_name);
+#else
+      SHDASSERT(false, "Unexpected HWDevice: %s", Str(hw_device).c_str());
+#endif
+    } else if (hw_device == HWDevice::INTEL_CPU) {
+#ifdef ENABLE_OPENVINO
+      return std::make_unique<OVBackend>(model_name);
+#else
+      SHDASSERT(false, "Unexpected HWDevice: %s", Str(hw_device).c_str());
+#endif
+    }
+    return nullptr;
+  }
+};
 class SHDeployInfer::SHDeployInferImpl_ {
  public:
   SHDeployInferImpl_() {}
@@ -68,115 +89,73 @@ SHDeployInfer::SHDeployInfer()
     : impl_ptr_(std::make_unique<SHDeployInferImpl_>()) {}
 SHDeployInfer::~SHDeployInfer() = default;
 bool SHDeployInfer::SetUp(const std::string model_dir, HWDevice hw_device) {
-  PredictorParam param;
-  if (std::filesystem::exists(model_dir + "/config" +
-                              TO_STRING(SHDEPLOY_CONFIG_POSTFIX))) {
-    param.config_path.emplace_back(model_dir + "/config" +
-                                   TO_STRING(SHDEPLOY_CONFIG_POSTFIX));
-  } else {
-    // version compatibility
-    param.config_path.emplace_back(model_dir + "/config" + ".yaml");
-  }
-  param.model_path.emplace_back(model_dir + "/model");
-  param.hw_device = hw_device;
-  impl_ptr_ = std::make_unique<SHDeployInferImpl_>(param);
-  for (auto& model_path : param.model_path) {
-    SHDASSERT(std::filesystem::exists(model_path), "model path not exist: %s",
-              model_path.c_str());
-  }
-  if (!impl_ptr_->impl_->SetUp(param)) {
-    return false;
-  }
-  // warm up
-  for (int i = 0; i < 10; i++) {
-    PredictorInput warm_up;
-    warm_up.img = cv::Mat::zeros(512, 512, CV_8UC3);
-    impl_ptr_->impl_->Process(warm_up);
-  }
-  SHDINFO << "warm up finish" << std::endl;
+  return HandleException([&]() {
+    PredictorParam param;
+    std::string config_path =
+        model_dir + "/config" + TO_STRING(SHDEPLOY_CONFIG_POSTFIX);
+    if (std::filesystem::exists(config_path)) {
+      param.config_path.emplace_back(config_path);
+    } else {
+      // version compatibility
+      param.config_path.emplace_back(model_dir + "/config.yaml");
+    }
+    param.model_path.emplace_back(model_dir + "/model");
+    param.hw_device = hw_device;
 
-  return true;
+    impl_ptr_ = std::make_unique<SHDeployInferImpl_>(param);
+    // 检查所有模型路径是否存在
+    for (const auto& model_path : param.model_path) {
+      if (!std::filesystem::exists(model_path)) {
+        SHDASSERT(false, "model path not exist: %s", model_path.c_str());
+      }
+    }
+    if (!impl_ptr_->impl_->SetUp(param)) {
+      return false;
+    }
+    // warm up
+    SHDINFO << "warm up" << std::endl;
+
+    PredictorInput warm_up;
+    for (int i = 0; i < 10; i++) {
+      warm_up.img = cv::Mat::zeros(512, 512, CV_8UC3);
+      impl_ptr_->impl_->Process(warm_up);
+    }
+    SHDINFO << "warm up finish" << std::endl;
+
+    return true;
+  });
 }
 
 bool SHDeployInfer::Process(const PredictorInput input) {
-  try {
-    return impl_ptr_->impl_->Process(input);
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-  }
-  return false;
+  return HandleException([&]() { return impl_ptr_->impl_->Process(input); });
 }
 bool SHDeployInfer::Process(const BatchPredictorInput batch_input) {
-  try {
-    return impl_ptr_->impl_->Process(batch_input);
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-  }
-  return false;
+  return HandleException(
+      [&]() { return impl_ptr_->impl_->Process(batch_input); });
 }
 bool SHDeployInfer::GetRes(ClsPredictorOutput& res) {
-  try {
-    return impl_ptr_->impl_->GetRes(res);
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-  }
-  return false;
+  return HandleException([&]() { return impl_ptr_->impl_->GetRes(res); });
 }
 bool SHDeployInfer::GetRes(SegPredictorOutput& res) {
-  try {
-    return impl_ptr_->impl_->GetRes(res);
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-  }
-  return false;
+  return HandleException([&]() { return impl_ptr_->impl_->GetRes(res); });
 }
 bool SHDeployInfer::GetRes(DetPredictorOutput& res) {
-  try {
-    return impl_ptr_->impl_->GetRes(res);
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-  }
-  return false;
+  return HandleException([&]() { return impl_ptr_->impl_->GetRes(res); });
 }
 bool SHDeployInfer::GetRes(InsSegPredictiorOutput& res) {
-  try {
-    return impl_ptr_->impl_->GetRes(res);
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-  }
-  return false;
+  return HandleException([&]() { return impl_ptr_->impl_->GetRes(res); });
 }
 bool SHDeployInfer::GetBatchRes(std::vector<ClsPredictorOutput>& res) {
-  try {
-    return impl_ptr_->impl_->GetBatchRes(res);
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-  }
-  return false;
+  return HandleException([&]() { return impl_ptr_->impl_->GetBatchRes(res); });
 }
 bool SHDeployInfer::GetBatchRes(std::vector<SegPredictorOutput>& res) {
-  try {
-    return impl_ptr_->impl_->GetBatchRes(res);
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-  }
-  return false;
+  return HandleException([&]() { return impl_ptr_->impl_->GetBatchRes(res); });
 }
 bool SHDeployInfer::GetBatchRes(std::vector<DetPredictorOutput>& res) {
-  try {
-    return impl_ptr_->impl_->GetBatchRes(res);
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-  }
-  return false;
+  return HandleException([&]() { return impl_ptr_->impl_->GetBatchRes(res); });
 }
 bool SHDeployInfer::GetBatchRes(std::vector<InsSegPredictiorOutput>& res) {
-  try {
-    return impl_ptr_->impl_->GetBatchRes(res);
-  } catch (const std::exception& e) {
-    SHDERROR << e.what() << std::endl;
-  }
-  return false;
+  return HandleException([&]() { return impl_ptr_->impl_->GetBatchRes(res); });
 }
 SHDeployInfer::SHDeployInfer(SHDeployInfer&& other) {
   impl_ptr_ = std::move(other.impl_ptr_);

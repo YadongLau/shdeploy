@@ -224,6 +224,7 @@ ErrorInfo SHCLSPredictor::Process(array<System::Byte> ^ input, int width,
 ErrorInfo SHDetPredictor::Process(System::Drawing::Bitmap ^ input,
                                   DetPredictorOutput ^ % res) {
   System::Threading::Monitor::Enter(locker_);  // 进入锁定状态
+  // 拷贝一份新的input
   // LogInit();
   // LOGI << "start SHDetPredictor::Process " << std::endl;
   // LOGI << "start input_shape_list_->clear() " << std::endl;
@@ -257,6 +258,7 @@ ErrorInfo SHDetPredictor::Process(System::Drawing::Bitmap ^ input,
     }
   } catch (const std::exception &e) {
     // LOGE << e.what() << std::endl;
+    std::cout << e.what() << std::endl;
     return ErrorInfo::FAILED_MODEL_INFER;
   }
 
@@ -267,6 +269,7 @@ ErrorInfo SHDetPredictor::Process(System::Drawing::Bitmap ^ input,
       return ErrorInfo::FAILED_GET_RESULT;
     }
   } catch (const std::exception &e) {
+    std::cout << e.what() << std::endl;
     return ErrorInfo::FAILED_MODEL_INFER;
   }
 
@@ -288,9 +291,9 @@ ErrorInfo SHDetPredictor::Process(System::Drawing::Bitmap ^ input,
     res->instances->Add(det_instance);
   }
   // LOGI << "end loop res " << std::endl;
-
   input->UnlockBits(bitmapData);
   // LOGI << "end SHDetPredictor::Process " << std::endl;
+
   System::Threading::Monitor::Exit(locker_);  // 退出锁定状态
 
   return ErrorInfo::SUCCESS;

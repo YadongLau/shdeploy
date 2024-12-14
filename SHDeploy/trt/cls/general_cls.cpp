@@ -3,7 +3,6 @@
 namespace SHDeploy {
 
 bool TrtGeneralCls::SetUp(const PredictorParam& param) {
-  cudaStreamCreate(&stream_);
   config_ = TrtClsYamlParser(param.config_path[0]);
   trt_opt_ = config_.trt_opt;
   const std::string model_path = param.model_path[0];
@@ -27,21 +26,21 @@ bool TrtGeneralCls::Process(const PredictorInput input) {
   PreProcess(in);
   BlobFromImg(in, (float*)input_tensors_[0].HostData());
 
-  input_tensors_[0].To(Device::GPU, stream_);
+  input_tensors_[0].To(Device::GPU, *stream_);
 
   context_->setTensorAddress(input_tensors_[0].GetName().c_str(),
                              input_tensors_[0].DeviceData());
   context_->setTensorAddress(output_tensors_[0].GetName().c_str(),
                              output_tensors_[0].DeviceData());
 
-  context_->enqueueV3(stream_);
+  context_->enqueueV3(*stream_);
 
-  output_tensors_[0].To(Device::CPU, stream_);
+  output_tensors_[0].To(Device::CPU, *stream_);
   return true;
 }
 
 bool TrtGeneralCls::GetRes(ClsPredictorOutput& res) {
-  cudaStreamSynchronize(stream_);
+  cudaStreamSynchronize(*stream_);
   float* output_data = static_cast<float*>(output_tensors_[0].HostData());
   res.id = std::distance(
       output_data,
