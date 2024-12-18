@@ -28,7 +28,7 @@
 /* #undef ENABLE_ORT */
 #endif
 #ifndef ENABLE_TENOSRRT
-#define ENABLE_TENOSRRT
+/* #undef ENABLE_TENOSRRT */
 #endif
 #ifndef ENABLE_OPENVINO
 #define ENABLE_OPENVINO
@@ -44,6 +44,9 @@
 #define ENABLE_ENCRYPTION
 #endif
 
+#ifndef ENABLE_PYTHON
+#define ENABLE_PYTHON
+#endif
 
 #endif
 

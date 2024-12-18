@@ -5,7 +5,43 @@
 #include <memory>
 #include <opencv2/opencv.hpp>
 
+#include "config.h"
 #include "log.h"
+
+// #ifdef ENABLE_GPU
+
+// #include <cuda_runtime.h>
+// #include <cuda_runtime_api.h>
+
+// // 添加CUDA错误检查辅助函数
+// inline std::string GetCudaErrorString(cudaError_t error) {
+//   return std::string(cudaGetErrorString(error));
+// }
+
+// // CUDA错误检查宏
+// #define CHECK_CUDA_ERROR(val) \
+//   do { \
+//     if (val != cudaSuccess) { \
+//       SHDERROR << "CUDA错误 " << GetCudaErrorString(val) << " at " <<
+//       __FILE__ \
+//                << ":" << __LINE__ << std::endl; \
+//       return false; \
+//     } \
+//   } while (0)
+// #endif
+// #ifdef ENABLE_GPU
+// // CUDA错误检查并抛出的宏
+// #define CUDA_CHECK_THROW(val) \
+//   do {                        \
+//     cudaError_t err = (val);  \
+//     if (err != cudaSuccess) { \
+//       throw err;              \
+//     }                         \
+//   } while (0)
+// #endif
+
+// #endif
+
 namespace SHDeploy {
 
 // 处理 void 返回类型
@@ -41,7 +77,14 @@ template <typename Func>
 bool HandleException(Func&& func) {
   try {
     return InvokeAndReturnTrue(std::forward<Func>(func));
-  } catch (const cv::Exception& e) {
+  }
+  // #ifdef ENABLE_GPU
+  //   catch (const cudaError_t& e) {
+  //     SHDERROR << "CUDA错误: " << GetCudaErrorString(e) << std::endl;
+  //     return false;
+  //   }
+  // #endif
+  catch (const cv::Exception& e) {
     SHDERROR << " OpenCV错误: " << e.what() << std::endl;
     return false;
   } catch (const std::bad_alloc& e) {
@@ -57,7 +100,14 @@ template <typename Func>
 bool HandleException(Func&& func, const char* operation) noexcept {
   try {
     return InvokeAndReturnTrue(std::forward<Func>(func));
-  } catch (const std::bad_alloc& e) {
+  }
+#ifdef ENABLE_GPU
+  catch (const cudaError_t& e) {
+    SHDERROR << "CUDA错误: " << GetCudaErrorString(e) << std::endl;
+    return false;
+  }
+#endif
+  catch (const std::bad_alloc& e) {
     SHDERROR << operation << " 内存分配失败: " << e.what() << std::endl;
     return false;
   } catch (const cv::Exception& e) {

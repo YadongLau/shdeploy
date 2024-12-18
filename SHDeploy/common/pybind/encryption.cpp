@@ -3,7 +3,6 @@
 
 #include "SHDeploy/common/encryption/include/decrypt.h"
 #include "SHDeploy/common/encryption/include/encrypt.h"
-
 namespace SHDeploy {
 namespace encryption {
 
@@ -13,5 +12,6 @@ PYBIND11_MODULE(SHDeployEncryption, m) {
   // m.def("generate_key", []() { return GenerateRandomKey(); });
   m.def("version", []() { return "0.0.1"; });
 }
-}
+
+}  // namespace encryption
 }  // namespace SHDeploy

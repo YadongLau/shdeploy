@@ -1,0 +1,5 @@
+add_definitions(-DENABLE_GPU)
+enable_language(CUDA)
+include_directories(${CMAKE_CUDA_TOOLKIT_INCLUDE_DIRECTORIES})
+set(CMAKE_CUDA_STANDARD 14)
+list(APPEND LIB_ALL cudart) 

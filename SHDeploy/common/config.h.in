@@ -44,6 +44,9 @@
 #cmakedefine ENABLE_ENCRYPTION
 #endif
 
+#ifndef ENABLE_PYTHON
+#cmakedefine ENABLE_PYTHON
+#endif
 
 #endif
 
