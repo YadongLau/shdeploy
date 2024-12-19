@@ -44,7 +44,7 @@
 
 namespace SHDeploy {
 
-// 处理 void 返回类型
+// handle void return type
 template <typename Func>
 bool InvokeAndReturnTrue(
     Func&& func,
@@ -53,7 +53,7 @@ bool InvokeAndReturnTrue(
   return true;
 }
 
-// 处理 bool 返回类型
+// handle bool return type
 template <typename Func>
 bool InvokeAndReturnTrue(
     Func&& func,
@@ -62,7 +62,7 @@ bool InvokeAndReturnTrue(
   return std::forward<Func>(func)();
 }
 
-// 处理其他返回类型
+// handle other return type
 template <typename Func>
 bool InvokeAndReturnTrue(
     Func&& func,
@@ -80,12 +80,12 @@ bool HandleException(Func&& func) {
   }
   // #ifdef ENABLE_GPU
   //   catch (const cudaError_t& e) {
-  //     SHDERROR << "CUDA错误: " << GetCudaErrorString(e) << std::endl;
+  //     SHDERROR << "CUDA error: " << GetCudaErrorString(e) << std::endl;
   //     return false;
   //   }
   // #endif
   catch (const cv::Exception& e) {
-    SHDERROR << " OpenCV错误: " << e.what() << std::endl;
+    SHDERROR << "OpenCV error: " << e.what() << std::endl;
     return false;
   } catch (const std::bad_alloc& e) {
     SHDERROR << "Memory allocation failed: " << e.what() << std::endl;
@@ -103,21 +103,21 @@ bool HandleException(Func&& func, const char* operation) noexcept {
   }
   // #ifdef ENABLE_GPU
   //   catch (const cudaError_t& e) {
-  //     SHDERROR << "CUDA错误: " << GetCudaErrorString(e) << std::endl;
+  //     SHDERROR << "CUDA error: " << GetCudaErrorString(e) << std::endl;
   //     return false;
   //   }
   // #endif
   catch (const std::bad_alloc& e) {
-    SHDERROR << operation << " 内存分配失败: " << e.what() << std::endl;
+    SHDERROR << operation << " Memory allocation failed: " << e.what() << std::endl;
     return false;
   } catch (const cv::Exception& e) {
-    SHDERROR << operation << " OpenCV错误: " << e.what() << std::endl;
+    SHDERROR << operation << " OpenCV error: " << e.what() << std::endl;
     return false;
   } catch (const std::exception& e) {
-    SHDERROR << operation << " 异常: " << e.what() << std::endl;
+    SHDERROR << operation << " Exception: " << e.what() << std::endl;
     return false;
   } catch (...) {
-    SHDERROR << operation << " 未知异常" << std::endl;
+    SHDERROR << operation << " Unknown exception" << std::endl;
     return false;
   }
 }

@@ -106,7 +106,7 @@ bool SHDeployInfer::SetUp(const std::string model_dir, HWDevice hw_device) {
     param.hw_device = hw_device;
 
     impl_ptr_ = new SHDeployInferImpl_(param);
-    // 检查所有模型路径是否存在
+    // check model path
     for (const auto& model_path : param.model_path) {
       if (!std::filesystem::exists(model_path)) {
         SHDASSERT(false, "model path not exist: %s", model_path.c_str());

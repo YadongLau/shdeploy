@@ -31,8 +31,9 @@ endif()
 
 
 # Executable
-add_executable(SHDeploy_EXE ${PROJECT_SOURCE_DIR}/test/logtest.cpp ${SRC_ALL})
-target_link_libraries(SHDeploy_EXE PRIVATE ${LIB_ALL})
+if(ENABLE_EXEC)
+    add_executable(SHDeploy_EXE ${PROJECT_SOURCE_DIR}/test/logtest.cpp ${SRC_ALL})
+    target_link_libraries(SHDeploy_EXE PRIVATE ${LIB_ALL})
 
 if(ENABLE_GPU)
     set_target_properties(SHDeploy_EXE PROPERTIES
@@ -40,5 +41,7 @@ if(ENABLE_GPU)
         CUDA_RESOLVE_DEVICE_SYMBOLS ON
         CUDA_ARCHITECTURES "35;50;72;80;86"
     )
-endif() 
+    endif() 
+endif()
+
 message(STATUS "LIB_ALL: ${LIB_ALL}")

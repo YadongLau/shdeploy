@@ -5,6 +5,7 @@ file(GLOB_RECURSE ENCRYPTION_SRC ${PROJECT_SOURCE_DIR}/SHDeploy/common/encryptio
 list(APPEND SRC_ALL ${ENCRYPTION_SRC})
 list(APPEND LIB_ALL OpenSSL::SSL OpenSSL::Crypto)
 
+if(ENABLE_PYTHON)
 # Python binding module
 pybind11_add_module(SHDeployEncryption 
     ${PROJECT_SOURCE_DIR}/SHDeploy/common/log.cpp 
@@ -16,3 +17,4 @@ target_link_libraries(SHDeployEncryption PRIVATE
     OpenSSL::Crypto 
     spdlog::spdlog
 ) 
+endif()

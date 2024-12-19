@@ -41,7 +41,7 @@
 #endif
 
 #ifndef ENABLE_PYTHON
-#define ENABLE_PYTHON
+/* #undef ENABLE_PYTHON */
 #endif
 
 #endif
