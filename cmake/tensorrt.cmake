@@ -1,6 +1,6 @@
 set(SHDEPLOY_T_MODEL_POSTFIX ".sht")
 
-set(TensorRT_DIR "D:/workspace/env/TensorRT-8.6.1.6")
+set(TensorRT_DIR "/home/workspace/env/TensorRT-8.6.1.6")
 include_directories("${TensorRT_DIR}/include")
 set(TENSORRT_LIB_PATH "${TensorRT_DIR}/lib")
 if(WIN32)
