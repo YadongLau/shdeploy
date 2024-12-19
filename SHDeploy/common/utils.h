@@ -1,7 +1,12 @@
 #ifndef SHD_UTILS_H
 #define SHD_UTILS_H
 
-#include <io.h>
+#ifdef _WIN32
+#include <io.h>  // Windows系统
+#else
+#include <unistd.h>  // Unix/Linux系统
+#endif
+
 #include <stdio.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -30,7 +35,11 @@
 
 #endif  // SHD_UTILS_H
 
+#ifdef _WIN32
 #define CHMOD_777(path) _chmod(path, _S_IREAD | _S_IWRITE | _S_IEXEC)
+#else
+#define CHMOD_777(path) chmod(path, S_IRWXU | S_IRWXG | S_IRWXO)
+#endif
 
 // 转换宏定义为字符串
 #define TO_STRING(x) std::string(STRINGIFY(x))

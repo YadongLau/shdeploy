@@ -1,4 +1,3 @@
-add_definitions(-DENABLE_OPENVINO)
 find_package(OpenVINO REQUIRED COMPONENTS Runtime ONNX)
 
 if(OpenVINO_Frontend_ONNX_FOUND)

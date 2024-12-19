@@ -1,4 +1,3 @@
-add_definitions(-DENABLE_ENCRYPTION)
 find_package(OpenSSL REQUIRED)
 find_package(pybind11 CONFIG REQUIRED)
 

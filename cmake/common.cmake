@@ -1,4 +1,5 @@
 # Common dependencies
+#add cmake toolchain
 find_package(spdlog CONFIG REQUIRED)
 find_package(yaml-cpp CONFIG REQUIRED)
 find_package(OpenMP REQUIRED)

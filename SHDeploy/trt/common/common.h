@@ -36,7 +36,7 @@ class TrtTensor {
   std::string String();
   ~TrtTensor() {};
   TrtTensor(TrtTensor&& other);
-  TrtTensor& TrtTensor::operator=(TrtTensor&& other);
+  TrtTensor& operator=(TrtTensor&& other);
 
  private:
   SHDTensor tensor_;

@@ -27,7 +27,7 @@ class SHDEPLOY_DECL SHDeployInfer {
 
  private:
   class SHDeployInferImpl_;
-  std::unique_ptr<SHDeployInferImpl_> impl_ptr_ = nullptr;
+  SHDeployInferImpl_* impl_ptr_;
 };
 }  // namespace SHDeploy
 #endif  // SHDEPLOY_INFER_H

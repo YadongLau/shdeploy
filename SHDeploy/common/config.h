@@ -6,13 +6,9 @@
 #define SHDEPLOY_VERSION_MINOR 0
 #define SHDEPLOY_VERSION_PATCH 0
 
-
-
 #define SHDEPLOY_CONFIG_POSTFIX .shconfig
 #define SHDEPLOY_RAW_MODEL_POSTFIX .sh
 #define SHDEPLOY_T_MODEL_POSTFIX .sht
-
-
 
 #ifndef ENABLE_LIB
 #define ENABLE_LIB
@@ -27,11 +23,11 @@
 #ifndef ENABLE_ORT
 /* #undef ENABLE_ORT */
 #endif
-#ifndef ENABLE_TENOSRRT
-/* #undef ENABLE_TENOSRRT */
+#ifndef ENABLE_TENSORRT
+#define ENABLE_TENSORRT
 #endif
 #ifndef ENABLE_OPENVINO
-#define ENABLE_OPENVINO
+/* #undef ENABLE_OPENVINO */
 #endif
 #ifndef ENABLE_RKNN
 /* #undef ENABLE_RKNN */
@@ -49,5 +45,3 @@
 #endif
 
 #endif
-
-

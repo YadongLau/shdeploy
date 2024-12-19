@@ -4,7 +4,7 @@
 #include "common/log.h"
 #include "common/task_option.h"
 #include "shdeploy_infer_impl.h"
-#ifdef ENABLE_TENOSRRT
+#ifdef ENABLE_TENSORRT
 #include "trt/trt_backend.h"
 #endif
 #ifdef ENABLE_OPENVINO
@@ -45,7 +45,7 @@ class SHDeployInfer::SHDeployInferImpl_ {
     param.model_name = model_name;
     // TODO: Strategy Pattern
     if (param.hw_device == HWDevice::NVIDIA_GPU) {
-#ifdef ENABLE_TENOSRRT
+#ifdef ENABLE_TENSORRT
       impl_ = std::make_unique<TrtBackend>(model_name);
       if (std::filesystem::exists(model_path +
                                   TO_STRING(SHDEPLOY_T_MODEL_POSTFIX))) {
@@ -85,9 +85,12 @@ class SHDeployInfer::SHDeployInferImpl_ {
   std::unique_ptr<SHDeployInferImpl> impl_ = nullptr;
 };
 
-SHDeployInfer::SHDeployInfer()
-    : impl_ptr_(std::make_unique<SHDeployInferImpl_>()) {}
-SHDeployInfer::~SHDeployInfer() = default;
+SHDeployInfer::SHDeployInfer() : impl_ptr_(nullptr) {}
+SHDeployInfer::~SHDeployInfer() {
+  if (impl_ptr_) {
+    delete impl_ptr_;
+  }
+}
 bool SHDeployInfer::SetUp(const std::string model_dir, HWDevice hw_device) {
   return HandleException([&]() {
     PredictorParam param;
@@ -102,7 +105,7 @@ bool SHDeployInfer::SetUp(const std::string model_dir, HWDevice hw_device) {
     param.model_path.emplace_back(model_dir + "/model");
     param.hw_device = hw_device;
 
-    impl_ptr_ = std::make_unique<SHDeployInferImpl_>(param);
+    impl_ptr_ = new SHDeployInferImpl_(param);
     // 检查所有模型路径是否存在
     for (const auto& model_path : param.model_path) {
       if (!std::filesystem::exists(model_path)) {

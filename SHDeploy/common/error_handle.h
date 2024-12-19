@@ -101,12 +101,12 @@ bool HandleException(Func&& func, const char* operation) noexcept {
   try {
     return InvokeAndReturnTrue(std::forward<Func>(func));
   }
-#ifdef ENABLE_GPU
-  catch (const cudaError_t& e) {
-    SHDERROR << "CUDA错误: " << GetCudaErrorString(e) << std::endl;
-    return false;
-  }
-#endif
+  // #ifdef ENABLE_GPU
+  //   catch (const cudaError_t& e) {
+  //     SHDERROR << "CUDA错误: " << GetCudaErrorString(e) << std::endl;
+  //     return false;
+  //   }
+  // #endif
   catch (const std::bad_alloc& e) {
     SHDERROR << operation << " 内存分配失败: " << e.what() << std::endl;
     return false;
