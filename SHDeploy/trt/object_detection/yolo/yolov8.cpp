@@ -1,6 +1,8 @@
 #include "yolov8.h"
 
 namespace SHDeploy {
+TrtYOLOV8Det::~TrtYOLOV8Det() = default;
+
 bool TrtYOLOV8Det::LoadModel(const std::string& model_path) {
   if (FILE_POSTFIX(model_path) == TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX) ||
       FILE_POSTFIX(model_path) == ".onnx") {
@@ -233,6 +235,7 @@ bool TrtYOLOV8Det::NMSPlugin() {
         "score_activation": False,
         "box_coding": 1,
   */
+  initLibNvInferPlugins(&TrtLogger, "");
   auto registry =
       nvinfer1::getBuilderPluginRegistry(nvinfer1::EngineCapability::kDEFAULT);
   auto creator = registry->getPluginCreator("EfficientNMS_TRT", "1");

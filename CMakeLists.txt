@@ -1,13 +1,13 @@
 cmake_minimum_required(VERSION 3.16)
 project(SHDeploy VERSION 1.0.0.4 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
-
 # Options
 include(cmake/options.cmake)
 
 # Version info
 set(VERSIONINFO_RC "${PROJECT_SOURCE_DIR}/VersionInfo.rc")
 configure_file("${PROJECT_SOURCE_DIR}/VersionInfo.rc.in" "${VERSIONINFO_RC}")
+set(CMAKE_TOOLCHAIN_FILE /home/workspace/env/vcpkg/scripts/buildsystems/vcpkg.cmake)
 
 # Common dependencies and settings
 include(cmake/common.cmake)

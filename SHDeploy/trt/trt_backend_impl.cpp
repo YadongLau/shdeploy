@@ -21,6 +21,10 @@ bool TrtBackendImpl::StreamInit() {
 }
 bool TrtBackendImpl::LoadONNX(const std::string& model_path) {
   return HandleException([&]() {
+    if(!initLibNvInferPlugins(&TrtLogger, "")){
+      SHDERROR << "initLibNvInferPlugins failed" << std::endl;
+      return false;
+    }
     const auto explicitBatch =
         1U << static_cast<uint32_t>(
             nvinfer1::NetworkDefinitionCreationFlag::kEXPLICIT_BATCH);
@@ -73,7 +77,7 @@ bool TrtBackendImpl::LoadTrt(const std::string& model_path) {
     }
     if (engine_ == nullptr) {
       SHDINFO << "engine deserialize failed, engine_ is nullptr" << std::endl;
-      return false;
+      return false; 
     }
     context_ = std::unique_ptr<nvinfer1::IExecutionContext>(
         engine_->createExecutionContext());
@@ -116,9 +120,9 @@ bool TrtBackendImpl::LoadModel(const std::string& model_path) {
 }
 bool TrtBackendImpl::BuildEngine() {
   return HandleException([&]() {
-    config_ = std::unique_ptr<nvinfer1::IBuilderConfig>(
+    auto config = std::unique_ptr<nvinfer1::IBuilderConfig>(
         builder_->createBuilderConfig());
-    config_->setPreviewFeature(
+    config->setPreviewFeature(
         nvinfer1::PreviewFeature::
             kDISABLE_EXTERNAL_TACTIC_SOURCES_FOR_CORE_0805,
         0);
@@ -131,7 +135,7 @@ bool TrtBackendImpl::BuildEngine() {
     }
     if (trt_opt_.quant == TrtQuantType::FP16) {
       SHDINFO << "Build with FP16 Mode" << std::endl;
-      config_->setFlag(nvinfer1::BuilderFlag::kFP16);
+      config->setFlag(nvinfer1::BuilderFlag::kFP16);
     } else {
       if (!builder_->platformHasTf32()) {
         SHDWARNING
@@ -139,22 +143,22 @@ bool TrtBackendImpl::BuildEngine() {
             << std::endl;
       } else {
         SHDINFO << "Build with TF32 Mode" << std::endl;
-        config_->setFlag(nvinfer1::BuilderFlag::kTF32);
+        config->setFlag(nvinfer1::BuilderFlag::kTF32);
       }
     }
-    config_->setMemoryPoolLimit(nvinfer1::MemoryPoolType::kWORKSPACE,
+    config->setMemoryPoolLimit(nvinfer1::MemoryPoolType::kWORKSPACE,
                                 1U << trt_opt_.workspace_size);
-    if (context_) {
-      context_.reset();
-      engine_.reset();
-    }
+    // if (context_) {
+    //   context_.reset();
+    //   engine_.reset();
+    // }
     // // TODO: dynamic batch
     // if (trt_opt_.max_batch_size >= 1) {
     //   builder_->setMaxBatchSize(trt_opt_.max_batch_size);
     // }
     // auto profile = builder_->createOptimizationProfile();
     engine_ = std::shared_ptr<nvinfer1::ICudaEngine>(
-        builder_->buildEngineWithConfig(*network_, *config_));
+        builder_->buildEngineWithConfig(*network_, *config));
     context_ = std::unique_ptr<nvinfer1::IExecutionContext>(
         engine_->createExecutionContext());
     return true;

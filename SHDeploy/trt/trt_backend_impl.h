@@ -48,14 +48,14 @@ class TrtBackendImpl {
   TrtOption trt_opt_;
   std::vector<TrtTensor> input_tensors_;
   std::vector<TrtTensor> output_tensors_;
-  std::unique_ptr<nvonnxparser::IParser> parser_;
-  std::unique_ptr<nvinfer1::IBuilder> builder_;
-  std::unique_ptr<nvinfer1::INetworkDefinition> network_;
-  std::unique_ptr<nvinfer1::IBuilderConfig> config_;
-  std::unique_ptr<nvinfer1::IRuntime> runtime_;
+  std::unique_ptr<cudaStream_t, std::function<void(cudaStream_t*)>> stream_;
+  std::shared_ptr<nvinfer1::IRuntime> runtime_;
   std::shared_ptr<nvinfer1::ICudaEngine> engine_;
   std::shared_ptr<nvinfer1::IExecutionContext> context_;
-  std::unique_ptr<cudaStream_t, std::function<void(cudaStream_t*)>> stream_;
+  std::unique_ptr<nvinfer1::IBuilder> builder_;
+  std::unique_ptr<nvinfer1::INetworkDefinition> network_;
+  std::unique_ptr<nvonnxparser::IParser> parser_;
+
 };
 
 class TrtModelFactory {
