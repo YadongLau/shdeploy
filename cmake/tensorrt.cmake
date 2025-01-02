@@ -1,12 +1,13 @@
 set(SHDEPLOY_T_MODEL_POSTFIX ".sht")
 
-set(TensorRT_DIR "D:/workspace/env/TensorRT-8.6.1.6")
+set(TensorRT_DIR "/home/workspace/env/TensorRT-8.6.1.6")
 include_directories("${TensorRT_DIR}/include")
+link_directories("${TensorRT_DIR}/lib")
 set(TENSORRT_LIB_PATH "${TensorRT_DIR}/lib")
 if(WIN32)
     file(GLOB TENSORRT_LIBS "${TENSORRT_LIB_PATH}/*.lib")
 else()
-    file(GLOB TENSORRT_LIBS "${TENSORRT_LIB_PATH}/*.so")
+    set(TENSORRT_LIBS nvinfer nvinfer_plugin nvparsers nvonnxparser onnx_proto)
 endif()
 list(APPEND LIB_ALL ${TENSORRT_LIBS})
 

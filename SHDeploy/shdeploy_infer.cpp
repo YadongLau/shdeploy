@@ -82,15 +82,11 @@ class SHDeployInfer::SHDeployInferImpl_ {
     SHDINFO << param.String() << std::endl;
   };
   ~SHDeployInferImpl_() = default;
-  std::unique_ptr<SHDeployInferImpl> impl_ = nullptr;
+  std::unique_ptr<SHDeployInferImpl> impl_;
 };
 
-SHDeployInfer::SHDeployInfer() : impl_ptr_(nullptr) {}
-SHDeployInfer::~SHDeployInfer() {
-  if (impl_ptr_) {
-    delete impl_ptr_;
-  }
-}
+SHDeployInfer::SHDeployInfer() = default;
+SHDeployInfer::~SHDeployInfer() = default;
 bool SHDeployInfer::SetUp(const std::string model_dir, HWDevice hw_device) {
   return HandleException([&]() {
     PredictorParam param;
@@ -105,7 +101,7 @@ bool SHDeployInfer::SetUp(const std::string model_dir, HWDevice hw_device) {
     param.model_path.emplace_back(model_dir + "/model");
     param.hw_device = hw_device;
 
-    impl_ptr_ = new SHDeployInferImpl_(param);
+    impl_ptr_ = std::make_unique<SHDeployInferImpl_>(param);
     // check model path
     for (const auto& model_path : param.model_path) {
       if (!std::filesystem::exists(model_path)) {

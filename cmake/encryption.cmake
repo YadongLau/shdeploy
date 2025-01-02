@@ -12,9 +12,9 @@ pybind11_add_module(SHDeployEncryption
     ${PROJECT_SOURCE_DIR}/SHDeploy/common/pybind/encryption.cpp 
     ${ENCRYPTION_SRC}
 )
-target_link_libraries(SHDeployEncryption PRIVATE
-    OpenSSL::SSL 
-    OpenSSL::Crypto 
-    spdlog::spdlog
-) 
+    target_link_libraries(SHDeployEncryption PRIVATE
+        OpenSSL::SSL 
+        OpenSSL::Crypto 
+        spdlog::spdlog
+    ) 
 endif()

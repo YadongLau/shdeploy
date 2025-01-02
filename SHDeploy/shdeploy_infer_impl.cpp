@@ -25,5 +25,5 @@ bool SHDeployInferImpl::GetBatchRes(std::vector<DetPredictorOutput>& res) {
 bool SHDeployInferImpl::GetBatchRes(std::vector<InsSegPredictiorOutput>& res) {
   return false;
 }
-SHDeployInferImpl::~SHDeployInferImpl() {}
+SHDeployInferImpl::~SHDeployInferImpl() = default;
 }  // namespace SHDeploy
