@@ -29,7 +29,7 @@ endif()
 
 # Executable
 if(ENABLE_EXEC)
-    add_executable(SHDeploy_EXE ${PROJECT_SOURCE_DIR}/example/cpp/logtest.cpp ${SRC_ALL})
+    add_executable(SHDeploy_EXE ${PROJECT_SOURCE_DIR}/example/cpp/shdtensor_opencv_test.cpp ${SRC_ALL})
     target_link_libraries(SHDeploy_EXE PRIVATE ${LIB_ALL})
 
 if(ENABLE_GPU)

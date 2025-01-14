@@ -1,5 +1,5 @@
 if(WIN32)
-set(CMAKE_CUDA_COMPILER "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v11.x/bin/nvcc.exe")  # Windows路径
+set(CMAKE_CUDA_COMPILER "C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v11.7/bin/nvcc.exe")  # Windows路径
 else()
 set(CMAKE_CUDA_COMPILER "/usr/local/cuda/bin/nvcc")  # Linux路径
 endif()
