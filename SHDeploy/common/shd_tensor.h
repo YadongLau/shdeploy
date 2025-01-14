@@ -36,7 +36,7 @@ enum class DataType {
 enum class Device { CPU, GPU, ROCKCHIP, SOPHGO };
 
 // CHW, HWC
-enum class LayoutType { CHW, HWC };
+enum class LayoutType { BCHW, BHWC };
 
 template <typename EnumType>
 struct EnumString;
@@ -101,10 +101,10 @@ template <>
 struct EnumString<LayoutType> {
   static std::string ToString(LayoutType layout) {
     switch (layout) {
-      case LayoutType::CHW:
-        return "LayoutType::CHW";
-      case LayoutType::HWC:
-        return "LayoutType::HWC";
+      case LayoutType::BCHW:
+        return "LayoutType::BCHW";
+      case LayoutType::BHWC:
+        return "LayoutType::BHWC";
       default:
         return "Unknown LayoutType";
     }
@@ -157,6 +157,7 @@ template <>
 class Allocator<Device::CPU> {
  public:
   void operator()(void **ptr, size_t size, bool pinned_memory) const {
+    std::cout << "Allocator<Device::CPU>::operator() size: " << size << ", pinned_memory: " << pinned_memory << std::endl;
     if(pinned_memory){
       #ifdef ENABLE_GPU
       SHDASSERT(cudaHostAlloc(ptr, size, cudaHostAllocDefault) == cudaSuccess, "error : host memory allocation failed");
@@ -209,11 +210,12 @@ template <>
 class Allocator<Device::GPU> {
  public:
   void operator()(void **ptr, size_t size) const {
+    std::cout << "Allocator<Device::GPU>::operator() size: " << size << std::endl;
     SHDASSERT(cudaMalloc(ptr, size) == cudaSuccess, "error : gpu memory allocation failed");
   }
 
   void operator()(void **ptr, size_t channels, size_t width, size_t height, size_t elem_size, size_t &pitch) const {
-    std::cout << "channels: " << channels << " width: " << width << " height: " << height << " elem_size: " << elem_size << std::endl;
+    std::cout << "Allocator<Device::GPU>::operator() channels: " << channels << " width: " << width << " height: " << height << " elem_size: " << elem_size << std::endl;
     SHDASSERT(cudaMallocPitch(ptr, &pitch, width * elem_size * channels, height) == cudaSuccess,
               "error : gpu memory allocation failed");
   }
@@ -242,7 +244,9 @@ class Memcpy<Device::GPU> {
 
   void operator()(void *dst, const void *src, size_t d_pitch, size_t s_pitch, size_t width, size_t height,
                   size_t elem_size, cudaMemcpyKind cpkind,cudaStream_t stream = nullptr) const {
+    std::cout << "Memcpy<Device::GPU>::operator() d_pitch: " << d_pitch << " s_pitch: " << s_pitch << " width: " << width << " height: " << height << " elem_size: " << elem_size << std::endl;
     if (stream == nullptr) {
+
       SHDASSERT(cudaMemcpy2D(dst, d_pitch, src, s_pitch, width * elem_size, height, cpkind) == cudaSuccess,
                 "error : gpu memory 2d copy failed");
     } else {
@@ -253,34 +257,37 @@ class Memcpy<Device::GPU> {
 };
 #endif
 
-
 class SHDTensor {
  public:
   SHDTensor();
   ~SHDTensor();
-  void SetData(const std::vector<int64_t> &tensor_shape,
+  void SetData(const std::vector<size_t> &tensor_shape,
                const DataType &data_type, const Device &device = Device::CPU);
   void CopyFromMat(const cv::Mat &mat, const Device &device = Device::CPU);
-  void Reshape(const std::vector<int64_t> &tensor_shape);
+  void Reshape(const std::vector<size_t> &tensor_shape);
 #ifdef ENABLE_GPU
-  void SetData(const std::vector<int64_t> &tensor_shape,
+  void SetData(const std::vector<size_t> &tensor_shape,
                const DataType &data_type, const Device &device,
-               bool pinned_memory, int device_id);
+               bool pinned_memory = true, int device_id = -1);
   void CopyFromMat(const cv::Mat &mat, const Device &device,
-                      bool pinned_memory,cudaStream_t stream = nullptr, int device_id = -1);
+                      bool pinned_memory = true,cudaStream_t stream = nullptr, int device_id = -1);
   void To(const Device &device, cudaStream_t stream = nullptr,
           int device_id = -1);
 #endif
-  int Numele() const;
-  int Nbytes() const;
+  std::vector<size_t> Shape() const;
+  size_t Height() const;
+  size_t Width() const;
+  size_t Channels() const;
+  size_t Batch() const;
+  size_t Numele() const;
+  size_t Nbytes() const;
   DataType Dtype() const;
-  int32_t DtypeSize() const;
+  size_t DtypeSize() const;
   LayoutType Layout() const;
   void *HostData();
   const void *HostData() const;
   void *ExternData();
   const void *ExternData() const;
-  std::vector<int64_t> Shape() const;
   void SetName(const std::string &name);
   std::string GetName() const;
   explicit SHDTensor(const std::string &tensor_name);
@@ -289,18 +296,21 @@ class SHDTensor {
   SHDTensor(SHDTensor &&other);
   SHDTensor &operator=(const SHDTensor &other);
   SHDTensor &operator=(SHDTensor &&other);
-  size_t Pitch() const;
+  size_t DPitch() const;
+  size_t HPitch();
  private:
-  void SetExternalData(const std::vector<int64_t> &new_shape,
+  void SetExternalData(const std::vector<size_t> &new_shape,
                        const DataType &data_type,
                        const Device &new_device = Device::CPU,
                        bool pinned_memory = true, int new_device_id = -1);
   void Free();
   void ReAlloc(size_t nbytes, bool is_pinned_memory = false,size_t channels = 0, size_t width = 0, size_t height = 0, size_t elem_size = 0);
+  bool Is2DData()const;
+  
   std::string name_ = "UNKNOWN_NAME";
-  LayoutType layout_ = LayoutType::CHW;
-  std::vector<int64_t> host_shape_ = {0};
-  std::vector<int64_t> external_shape_ = {0};
+  LayoutType layout_ = LayoutType::BCHW;
+  std::vector<size_t> host_shape_ = {0};
+  std::vector<size_t> external_shape_ = {0};
   bool is_pinned_memory_ = false;
   DataType dtype_ = DataType::INT8;
   void *host_data_ptr_ = nullptr;
@@ -309,7 +319,8 @@ class SHDTensor {
   int device_id_ = -1;
   size_t host_nbytes_allocated_ = 0;
   size_t external_nbytes_allocated_ = 0;
-  size_t pitch_ ;
+  size_t d_pitch_ = 0;
+  size_t h_pitch_ = 0;
 };
 }  // namespace SHDeploy
 #endif  // SHD_TENSOR_H

@@ -22,7 +22,7 @@ class TrtTensor {
   TrtTensor() {};
   TrtTensor(const std::string& name, const nvinfer1::Dims& dim,
             const nvinfer1::DataType& dtype);
-  void Reshape(const std::vector<int64_t>& shape);
+  void Reshape(const std::vector<size_t>& shape);
   void To(const Device& device, cudaStream_t stream = nullptr);
   void* HostData();
   void* DeviceData();

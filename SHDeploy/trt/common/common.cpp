@@ -19,13 +19,13 @@ DataType TrtType2DataType(const nvinfer1::DataType& dtype) {
 }
 TrtTensor::TrtTensor(const std::string& name, const nvinfer1::Dims& dim,
                      const nvinfer1::DataType& dtype) {
-  std::vector<int64_t> tensor_shape(dim.d, dim.d + dim.nbDims);
+  std::vector<size_t> tensor_shape(dim.d, dim.d + dim.nbDims);
   dims_ = dim;
   dtype_ = dtype;
   tensor_.SetName(name);
   tensor_.SetData(tensor_shape, TrtType2DataType(dtype), Device::GPU, true, -1);
 }
-void TrtTensor::Reshape(const std::vector<int64_t>& shape) {
+void TrtTensor::Reshape(const std::vector<size_t>& shape) {
   tensor_.Reshape(shape);
 }
 void TrtTensor::To(const Device& device, cudaStream_t stream) {
