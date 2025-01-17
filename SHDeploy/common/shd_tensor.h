@@ -6,11 +6,10 @@
 #include <sstream>
 #include <string>
 #include <vector>
-#include <opencv2/opencv.hpp>
 #include "log.h"
-#ifdef ENABLE_GPU
-#include <cuda_runtime_api.h>
-#endif
+#include "common.h"
+#include "memory/memory.h"
+
 namespace SHDeploy {
 
 enum class DataType {
@@ -33,13 +32,9 @@ enum class DataType {
   FP64C3
 };
 
-enum class Device { CPU, GPU, ROCKCHIP, SOPHGO };
 
 // CHW, HWC
 enum class LayoutType { BCHW, BHWC };
-
-template <typename EnumType>
-struct EnumString;
 
 template <>
 struct EnumString<DataType> {
@@ -80,24 +75,6 @@ struct EnumString<DataType> {
 };
 
 template <>
-struct EnumString<Device> {
-  static std::string ToString(Device device) {
-    switch (device) {
-      case Device::CPU:
-        return "Device::CPU";
-      case Device::GPU:
-        return "Device::GPU";
-      case Device::ROCKCHIP:
-        return "Device::ROCKCHIP";
-      case Device::SOPHGO:
-        return "Device::SOPHGO";
-      default:
-        return "Unknown Device";
-    }
-  }
-};
-
-template <>
 struct EnumString<LayoutType> {
   static std::string ToString(LayoutType layout) {
     switch (layout) {
@@ -115,7 +92,6 @@ struct EnumString<LayoutType> {
 template <typename T>
 std::enable_if_t<
     std::is_same_v<T, DataType> ||
-    std::is_same_v<T, Device> ||
     std::is_same_v<T, LayoutType>,
     std::ostream&
 > operator<<(std::ostream& out, const T& enum_val) {
@@ -127,7 +103,6 @@ std::enable_if_t<
 template <typename T>
 std::enable_if_t<
     std::is_same_v<T, DataType> ||
-    std::is_same_v<T, Device> ||
     std::is_same_v<T, LayoutType>,
     std::string
 > Str(const T& enum_val) {
@@ -139,123 +114,6 @@ DataType MatDepthToDataType(int mat_depth);
 int32_t GetDataTypeSize(DataType dt);
 
 
-// template for allocator
-template <Device D>
-class Allocator;
-
-// template for free
-template <Device D>
-class Free;
-
-// template for memcpy
-template <Device D>
-class Memcpy;
-
-
-// specialization for CPU
-template <>
-class Allocator<Device::CPU> {
- public:
-  void operator()(void **ptr, size_t size, bool pinned_memory) const {
-    std::cout << "Allocator<Device::CPU>::operator() size: " << size << ", pinned_memory: " << pinned_memory << std::endl;
-    if(pinned_memory){
-      #ifdef ENABLE_GPU
-      SHDASSERT(cudaHostAlloc(ptr, size, cudaHostAllocDefault) == cudaSuccess, "error : host memory allocation failed");
-      return;
-      #else
-      SHDWARNING << "pinned memory is not supported, please compile with -DWITH_GPU=ON, will use malloc instead" << std::endl;
-      #endif
-    }
-    *ptr = malloc(size);
-    SHDASSERT(*ptr != nullptr, "error : host memory allocation failed");
-  }
-};
-
-template <>
-class Free<Device::CPU> {
- public:
-  void operator()(void *ptr, bool pinned_memory) const {
-    if(pinned_memory){
-      #ifdef ENABLE_GPU
-      SHDASSERT(cudaFreeHost(ptr) == cudaSuccess, "error : host memory free failed");
-      #else
-      SHDWARNING << "pinned memory is not supported, please compile with -DWITH_GPU=ON, will use free instead" << std::endl;
-      #endif
-    }else{
-      free(ptr);
-    }
-  }
-};
-
-template <>
-class Memcpy<Device::CPU> {
- public:
-  void operator()(void *dst, const void *src, size_t size, bool pinned_memory = false, cudaStream_t stream = nullptr) const {
-    if(pinned_memory){
-      #ifdef ENABLE_GPU
-      SHDASSERT(cudaMemcpyAsync(dst, src, size, cudaMemcpyHostToHost, stream) == cudaSuccess, "error : gpu memory copy failed");
-      return;
-      #else
-      SHDWARNING << "pinned memory is not supported, please compile with -DWITH_GPU=ON, will use memcpy instead" << std::endl;
-      #endif
-    }
-    std::memcpy(dst, src, size);
-  }
-};
-
-// specialization for GPU
-#ifdef ENABLE_GPU
-
-template <>
-class Allocator<Device::GPU> {
- public:
-  void operator()(void **ptr, size_t size) const {
-    std::cout << "Allocator<Device::GPU>::operator() size: " << size << std::endl;
-    SHDASSERT(cudaMalloc(ptr, size) == cudaSuccess, "error : gpu memory allocation failed");
-  }
-
-  void operator()(void **ptr, size_t channels, size_t width, size_t height, size_t elem_size, size_t &pitch) const {
-    std::cout << "Allocator<Device::GPU>::operator() channels: " << channels << " width: " << width << " height: " << height << " elem_size: " << elem_size << std::endl;
-    SHDASSERT(cudaMallocPitch(ptr, &pitch, width * elem_size * channels, height) == cudaSuccess,
-              "error : gpu memory allocation failed");
-  }
-};
-
-
-template <>
-class Free<Device::GPU> {
- public:
-  void operator()(void *ptr) const { cudaFree(ptr); }
-};
-
-
-template <>
-class Memcpy<Device::GPU> {
- public:
-  void operator()(void *dst, const void *src, size_t size, cudaMemcpyKind cpkind, cudaStream_t stream = nullptr) const {
-    if (stream == nullptr) {
-      SHDASSERT(cudaMemcpy(dst, src, size, cpkind) == cudaSuccess,
-                "error : gpu memory copy failed");
-    } else {
-      SHDASSERT(cudaMemcpyAsync(dst, src, size, cpkind, stream) == cudaSuccess,
-                "error : gpu memory async copy failed");
-    }
-  }
-
-  void operator()(void *dst, const void *src, size_t d_pitch, size_t s_pitch, size_t width, size_t height,
-                  size_t elem_size, cudaMemcpyKind cpkind,cudaStream_t stream = nullptr) const {
-    std::cout << "Memcpy<Device::GPU>::operator() d_pitch: " << d_pitch << " s_pitch: " << s_pitch << " width: " << width << " height: " << height << " elem_size: " << elem_size << std::endl;
-    if (stream == nullptr) {
-
-      SHDASSERT(cudaMemcpy2D(dst, d_pitch, src, s_pitch, width * elem_size, height, cpkind) == cudaSuccess,
-                "error : gpu memory 2d copy failed");
-    } else {
-      SHDASSERT(cudaMemcpy2DAsync(dst, d_pitch, src, s_pitch, width * elem_size, height, cpkind, stream) == cudaSuccess,
-                "error : gpu memory 2d async copy failed");
-    }
-  }
-};
-#endif
 
 class SHDTensor {
  public:
@@ -274,6 +132,7 @@ class SHDTensor {
   void To(const Device &device, cudaStream_t stream = nullptr,
           int device_id = -1);
 #endif
+  Device GetDevice() const;
   std::vector<size_t> Shape() const;
   size_t Height() const;
   size_t Width() const;

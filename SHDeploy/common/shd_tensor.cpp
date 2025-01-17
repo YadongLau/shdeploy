@@ -1,5 +1,4 @@
 #include "shd_tensor.h"
-
 namespace SHDeploy {
 
 DataType MatDepthToDataType(int mat_depth) { 
@@ -85,9 +84,9 @@ void SHDTensor::CopyFromMat(const cv::Mat &mat, const Device &device,
     aligned_mat = mat;
   }
 #ifdef ENABLE_GPU
-  if (device == Device::GPU) {
+  if (device == Device::CUDA) {
     std::cout<<"aligned_mat.step: "<<aligned_mat.step<<std::endl;
-    SHDeploy::Memcpy<Device::GPU>()(ExternData(), aligned_mat.data, DPitch(),  aligned_mat.step,
+    SHDeploy::Memcpy<Device::CUDA>()(ExternData(), aligned_mat.data, DPitch(),  aligned_mat.step,
                       aligned_mat.cols , aligned_mat.rows,
                       DtypeSize() * aligned_mat.channels(), cudaMemcpyHostToDevice, stream);
   }
@@ -96,7 +95,7 @@ void SHDTensor::CopyFromMat(const cv::Mat &mat, const Device &device,
 #endif
 void SHDTensor::Reshape(const std::vector<size_t> &tensor_shape) {
   host_shape_.assign(tensor_shape.begin(), tensor_shape.end());
-  if (device_ == Device::GPU) {
+  if (device_ == Device::CUDA) {
     external_shape_.assign(tensor_shape.begin(), tensor_shape.end());
   }
   ReAlloc(Nbytes(), is_pinned_memory_);
@@ -117,7 +116,7 @@ void SHDTensor::SetExternalData(const std::vector<size_t> &new_shape,
     host_shape_.assign(new_shape.begin(), new_shape.end());
     ReAlloc(Nbytes(), pinned_memory);
   }
-  else if (new_device == Device::GPU) {
+  else if (new_device == Device::CUDA) {
 #ifdef ENABLE_GPU
     external_shape_.assign(new_shape.begin(), new_shape.end());
     std::cout << "external_shape_: " << external_shape_.size() << std::endl;
@@ -139,9 +138,9 @@ void SHDTensor::SetExternalData(const std::vector<size_t> &new_shape,
 void SHDTensor::Free() {
   // Device Memory Free
   if (external_data_ptr_ != nullptr) {
-    if (device_ == Device::GPU) {
+    if (device_ == Device::CUDA) {
 #ifdef ENABLE_GPU
-      SHDeploy::Free<Device::GPU>()(external_data_ptr_);
+      SHDeploy::Free<Device::CUDA>()(external_data_ptr_);
 #else
       SHDASSERT(false,
                 "The DeviceFree didn't compile under "
@@ -174,16 +173,16 @@ void SHDTensor::Free() {
 
 void SHDTensor::ReAlloc(size_t nbytes, bool is_pinned_memory, size_t channels, size_t width, size_t height, size_t elem_size) {
   std::cout << "ReAlloc: " << nbytes << ", is_pinned_memory: " << is_pinned_memory << ", channels: " << channels << ", width: " << width << ", height: " << height << ", elem_size: " << elem_size << std::endl;
-  if (device_ == Device::GPU) {
+  if (device_ == Device::CUDA) {
 #ifdef ENABLE_GPU
     if (nbytes > external_nbytes_allocated_) {
       if (external_data_ptr_ != nullptr) {
-        SHDeploy::Free<Device::GPU>()(external_data_ptr_);
+        SHDeploy::Free<Device::CUDA>()(external_data_ptr_);
       }
       if(Is2DData()){
-        SHDeploy::Allocator<Device::GPU>()(&external_data_ptr_, Channels(), Width(), Height(), elem_size, d_pitch_);
+        SHDeploy::Allocator<Device::CUDA>()(&external_data_ptr_, Channels(), Width(), Height(), elem_size, d_pitch_);
       }else{
-        SHDeploy::Allocator<Device::GPU>()(&external_data_ptr_, nbytes);
+        SHDeploy::Allocator<Device::CUDA>()(&external_data_ptr_, nbytes);
       }
       external_nbytes_allocated_ = nbytes;
     }
@@ -229,30 +228,31 @@ void SHDTensor::To(const Device &device, cudaStream_t stream, int device_id) {
     host_shape_.assign(external_shape_.begin(), external_shape_.end());
     if(Is2DData()){
       ReAlloc(nbytes, is_pinned_memory_, Channels(), Width(), Height(), DtypeSize());
-      SHDeploy::Memcpy<Device::GPU>()(host_data_ptr_, external_data_ptr_, HPitch(),DPitch(), 
+      SHDeploy::Memcpy<Device::CUDA>()(host_data_ptr_, external_data_ptr_, HPitch(),DPitch(), 
                 Width() ,Height(),
                 DtypeSize() * Channels(), cudaMemcpyDeviceToHost, stream);
     }else{
       ReAlloc(nbytes, is_pinned_memory_);
-      SHDeploy::Memcpy<Device::GPU>()(host_data_ptr_, external_data_ptr_, nbytes, cudaMemcpyDeviceToHost, stream);
+      SHDeploy::Memcpy<Device::CUDA>()(host_data_ptr_, external_data_ptr_, nbytes, cudaMemcpyDeviceToHost, stream);
     }
   }
-  else if (device == Device::GPU) {
+  else if (device == Device::CUDA) {
     external_shape_.assign(host_shape_.begin(), host_shape_.end());
     if(Is2DData()){
       ReAlloc(nbytes, is_pinned_memory_, Channels(), Width(), Height(), DtypeSize());
-      SHDeploy::Memcpy<Device::GPU>()(external_data_ptr_, host_data_ptr_,DPitch(), HPitch(), 
+      SHDeploy::Memcpy<Device::CUDA>()(external_data_ptr_, host_data_ptr_,DPitch(), HPitch(), 
                 Width() ,Height(),
                 DtypeSize() * Channels(), cudaMemcpyHostToDevice, stream);
     }else{
-      ReAlloc(nbytes, is_pinned_memory_, Channels(), Width(), Height(), DtypeSize());
-
-      SHDeploy::Memcpy<Device::GPU>()(external_data_ptr_, host_data_ptr_, nbytes, cudaMemcpyHostToDevice, stream);
+      ReAlloc(nbytes, is_pinned_memory_);
+      SHDeploy::Memcpy<Device::CUDA>()(external_data_ptr_, host_data_ptr_, nbytes, cudaMemcpyHostToDevice, stream);
     }
   } 
 }
 
 #endif
+
+Device SHDTensor::GetDevice() const { return device_; }
 
 std::vector<size_t> SHDTensor::Shape() const {
   if (device_ == Device::CPU) {
@@ -413,7 +413,7 @@ SHDTensor::SHDTensor(const SHDTensor &other)
       std::memcpy(host_data_ptr_, other.host_data_ptr_, other.Nbytes());
     }
   } else {
-    if (device_ == Device::GPU) {
+    if (device_ == Device::CUDA) {
 #ifdef ENABLE_GPU
       if (other.external_data_ptr_ == nullptr) {
         Free();
@@ -447,7 +447,7 @@ SHDTensor &SHDTensor::operator=(const SHDTensor &other) {
       std::memcpy(host_data_ptr_, other.host_data_ptr_, other.Nbytes());
     }
   } else {
-    if (device_ == Device::GPU) {
+    if (device_ == Device::CUDA) {
 #ifdef ENABLE_GPU
       if (other.external_data_ptr_ == nullptr) {
         Free();

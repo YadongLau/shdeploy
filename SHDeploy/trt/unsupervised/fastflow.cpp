@@ -31,7 +31,7 @@ bool TrtFastFlow::Process(const PredictorInput input) {
   PreProcess(in);
   BlobFromImg(in, (float*)input_tensors_[0].HostData());
 
-  input_tensors_[0].To(Device::GPU, *stream_);
+  input_tensors_[0].To(Device::CUDA, *stream_);
 
   context_->setTensorAddress(input_tensors_[0].GetName().c_str(),
                              input_tensors_[0].DeviceData());

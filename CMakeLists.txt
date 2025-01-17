@@ -17,6 +17,10 @@ if(ENABLE_GPU)
     include(cmake/cuda.cmake)
 endif()
 
+
+# Op
+include(cmake/op.cmake)
+
 # TensorRT
 if(ENABLE_TENSORRT)
     include(cmake/tensorrt.cmake)
@@ -37,4 +41,6 @@ include(cmake/targets.cmake)
 
 # Status messages
 include(cmake/status.cmake)
+
+
 

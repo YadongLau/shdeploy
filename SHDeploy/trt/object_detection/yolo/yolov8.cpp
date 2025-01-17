@@ -69,7 +69,7 @@ bool TrtYOLOV8Det::Process(const PredictorInput input) {
   cv::Mat in = input.img;
   PreProcess(in);
   BlobFromImg(in, (float*)input_tensors_[0].HostData());
-  input_tensors_[0].To(Device::GPU, *stream_);
+  input_tensors_[0].To(Device::CUDA, *stream_);
   context_->enqueueV3(*stream_);
   for (auto& out_tensor : output_tensors_) {
     out_tensor.To(Device::CPU, *stream_);

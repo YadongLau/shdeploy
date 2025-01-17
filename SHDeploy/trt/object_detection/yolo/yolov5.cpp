@@ -57,7 +57,7 @@ bool TrtYOLOV5Det::Process(const PredictorInput input) {
   PreProcess(in);
   BlobFromImg(in, (float*)input_tensors_[0].HostData());
 
-  input_tensors_[0].To(Device::GPU, *stream_);
+  input_tensors_[0].To(Device::CUDA, *stream_);
 
   for (int input_idx = 0; input_idx < input_tensors_.size(); ++input_idx) {
     context_->setTensorAddress(input_tensors_[input_idx].GetName().c_str(),

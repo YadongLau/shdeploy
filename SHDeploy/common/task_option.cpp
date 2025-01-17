@@ -24,8 +24,8 @@ void SegYamlParser::Parse() {
             "Missing 'model: class_num' configuration");
   SHDASSERT(model_node["threshold"],
             "Missing 'model: threshold' configuration");
-  this->task_opt.class_num = model_node["class_num"].as<int>();
-  this->task_opt.threshold = model_node["threshold"].as<float>();
+  task_opt.class_num = model_node["class_num"].as<int>();
+  task_opt.threshold = model_node["threshold"].as<float>();
 };
 void DetYamlParser::Parse() {
   ParseInputOption();
@@ -40,10 +40,10 @@ void DetYamlParser::Parse() {
             "Missing 'model: nms_threshold' configuration");
   SHDASSERT(model_node["bbox_threshold"],
             "Missing 'model: bbox_threshold' configuration");
-  this->task_opt.class_num = model_node["class_num"].as<int>();
-  this->task_opt.max_bbox_num = model_node["max_bbox_num"].as<int>();
-  this->task_opt.nms_threshold = model_node["nms_threshold"].as<float>();
-  this->task_opt.bbox_threshold = model_node["bbox_threshold"].as<float>();
+  task_opt.class_num = model_node["class_num"].as<int>();
+  task_opt.max_bbox_num = model_node["max_bbox_num"].as<int>();
+  task_opt.nms_threshold = model_node["nms_threshold"].as<float>();
+  task_opt.bbox_threshold = model_node["bbox_threshold"].as<float>();
 }
 void TwoStageDetYamlParser::Parse() {
   ParseInputOption();
@@ -64,17 +64,17 @@ void TwoStageDetYamlParser::Parse() {
             "Missing 'model: nms_threshold' configuration");
   SHDASSERT(model_node["bbox_threshold"],
             "Missing 'model: bbox_threshold' configuration");
-  this->task_opt.proposal_roi_num = model_node["proposal_roi_num"].as<int>();
-  this->task_opt.proposal_roi_nms_score_threshold =
+  task_opt.proposal_roi_num = model_node["proposal_roi_num"].as<int>();
+  task_opt.proposal_roi_nms_score_threshold =
       model_node["proposal_roi_nms_score_threshold"].as<int>();
-  this->task_opt.proposal_roi_nms_iou_threshold =
+  task_opt.proposal_roi_nms_iou_threshold =
       model_node["proposal_roi_nms_iou_threshold"].as<int>();
-  this->task_opt.base_option.class_num = model_node["class_num"].as<int>();
-  this->task_opt.base_option.max_bbox_num =
+  task_opt.base_option.class_num = model_node["class_num"].as<int>();
+  task_opt.base_option.max_bbox_num =
       model_node["max_bbox_num"].as<int>();
-  this->task_opt.base_option.nms_threshold =
+  task_opt.base_option.nms_threshold =
       model_node["nms_threshold"].as<float>();
-  this->task_opt.base_option.bbox_threshold =
+  task_opt.base_option.bbox_threshold =
       model_node["bbox_threshold"].as<float>();
 }
 void UnsupervisedYamlParser::Parse() {
@@ -92,11 +92,11 @@ void UnsupervisedYamlParser::Parse() {
             "Missing 'model: class_num' configuration");
   SHDASSERT(model_node["threshold"],
             "Missing 'model: threshold' configuration");
-  this->task_opt.min = model_node["min"].as<float>();
-  this->task_opt.max = model_node["max"].as<float>();
-  this->task_opt.image_threshold = model_node["image_threshold"].as<float>();
-  this->task_opt.pixel_threshold = model_node["pixel_threshold"].as<float>();
-  this->task_opt.class_num = model_node["class_num"].as<int>();
-  this->task_opt.threshold = model_node["threshold"].as<float>();
+  task_opt.min = model_node["min"].as<float>();
+  task_opt.max = model_node["max"].as<float>();
+  task_opt.image_threshold = model_node["image_threshold"].as<float>();
+  task_opt.pixel_threshold = model_node["pixel_threshold"].as<float>();
+  task_opt.class_num = model_node["class_num"].as<int>();
+  task_opt.threshold = model_node["threshold"].as<float>();
 }
 }  // namespace SHDeploy

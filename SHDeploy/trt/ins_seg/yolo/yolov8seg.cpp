@@ -39,7 +39,7 @@ bool TrtYOLOV8Seg::Process(const PredictorInput input) {
   PreProcess(in);
   BlobFromImg(in, (float*)input_tensors_[0].HostData());
 
-  input_tensors_[0].To(Device::GPU, *stream_);
+  input_tensors_[0].To(Device::CUDA, *stream_);
 
   context_->enqueueV3(*stream_);
 
