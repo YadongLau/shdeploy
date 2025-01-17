@@ -3,7 +3,7 @@
 namespace SHDeploy {
 namespace Op {
 
-// CUDA Kernel 函数：BHWC -> BCHW
+// CUDA Kernel func：BHWC -> BCHW
 __global__ void ReorderBHWCtoBCHW(void* src, void* dst, size_t batch, size_t height, size_t width, size_t channels, size_t elem_size) {
     size_t idx = blockIdx.x * blockDim.x + threadIdx.x;
     size_t total_elements = batch * height * width * channels;
@@ -23,7 +23,7 @@ __global__ void ReorderBHWCtoBCHW(void* src, void* dst, size_t batch, size_t hei
     }
 }
 
-// CUDA Kernel 函数：BCHW -> BHWC
+// CUDA Kernel func：BCHW -> BHWC
 __global__ void ReorderBCHWtoBHWC(const void* src, void* dst, size_t batch, size_t height, size_t width, size_t channels, size_t elem_size) {
     size_t idx = blockIdx.x * blockDim.x + threadIdx.x;
     size_t total_elements = batch * height * width * channels;
@@ -43,28 +43,24 @@ __global__ void ReorderBCHWtoBHWC(const void* src, void* dst, size_t batch, size
     }
 }
 
-// ReorderDataCUDA 函数
+// ReorderDataCUDA func
 bool OpReorder_cuda(SHDTensor* input, SHDTensor* output, const OpReorderParam& param) {
-    // 获取输入的维度
     const size_t batch = input->Batch();
     const size_t height = input->Height();
     const size_t width = input->Width();
     const size_t channels = input->Channels();
     const size_t elem_size = input->DtypeSize();
 
-    // 检查输入和输出的元素数量是否匹配
     assert(input->Numele() == output->Numele());
 
-    // 获取输入和输出的数据指针
     void* src_data = input->ExternData();
     void* dst_data = output->ExternData();
 
-    // 计算总元素数量和线程块大小
     size_t total_elements = batch * height * width * channels;
     size_t block_size = 256;
     size_t grid_size = (total_elements + block_size - 1) / block_size;
 
-    // 根据布局类型调用不同的 Kernel
+    // call different kernel func according to param
     if (param.src_layout == LayoutType::BHWC && param.dst_layout == LayoutType::BCHW) {
         ReorderBHWCtoBCHW<<<grid_size, block_size>>>(src_data, dst_data, batch, height, width, channels, elem_size);
     } else if (param.src_layout == LayoutType::BCHW && param.dst_layout == LayoutType::BHWC) {
@@ -73,7 +69,7 @@ bool OpReorder_cuda(SHDTensor* input, SHDTensor* output, const OpReorderParam& p
         return false;
     }
 
-    // 检查 CUDA 错误
+    // check cuda error
     cudaError_t err = cudaGetLastError();
     if (err != cudaSuccess) {
         std::cerr << "CUDA error: " << cudaGetErrorString(err) << std::endl;
