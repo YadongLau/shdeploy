@@ -5,13 +5,17 @@ namespace SHDeploy {
 namespace Op {
 
 class PreprocessOp {
-public:
-    virtual ~PreprocessOp() = default;
-    virtual bool Run(SHDTensor* input, SHDTensor* output) = 0;
-    virtual void SetParam(std::shared_ptr<OpParam> param) = 0;
+ public:
+  virtual ~PreprocessOp() = default;
+  virtual bool Run(const SHDTensor& input, SHDTensor& output) { return false; };
+  virtual bool Run(const SHDTensor& input, SHDTensor& output,
+                   cudaStream_t stream = nullptr) {
+    return false;
+  };
+  virtual void SetParam(std::shared_ptr<OpParam> param) {};
+  virtual std::shared_ptr<OpParam> GetParam() { return nullptr; };
 };
 
-
-}//namespace Op
-}//namespace SHDeploy
+}  // namespace Op
+}  // namespace SHDeploy
 #endif

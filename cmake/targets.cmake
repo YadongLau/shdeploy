@@ -19,7 +19,7 @@ if(ENABLE_LIB)
         set_target_properties(SHDeploy PROPERTIES
             CUDA_SEPARABLE_COMPILATION ON
             CUDA_RESOLVE_DEVICE_SYMBOLS ON
-            CUDA_ARCHITECTURES "35;50;72;80;86"
+            CUDA_ARCHITECTURES "80"
         )
     endif()
 endif()
@@ -29,14 +29,14 @@ endif()
 
 # Executable
 if(ENABLE_EXEC)
-    add_executable(SHDeploy_EXE ${PROJECT_SOURCE_DIR}/example/cpp/shdtensor_opencv_test.cpp ${SRC_ALL})
+    add_executable(SHDeploy_EXE ${PROJECT_SOURCE_DIR}/example/cpp/logtest.cpp ${SRC_ALL})
     target_link_libraries(SHDeploy_EXE PRIVATE ${LIB_ALL})
 
 if(ENABLE_GPU)
     set_target_properties(SHDeploy_EXE PROPERTIES
         CUDA_SEPARABLE_COMPILATION ON
         CUDA_RESOLVE_DEVICE_SYMBOLS ON
-        CUDA_ARCHITECTURES "35;50;72;80;86"
+        CUDA_ARCHITECTURES "80"
     )
     endif() 
 endif()

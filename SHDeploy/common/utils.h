@@ -2,9 +2,9 @@
 #define SHD_UTILS_H
 
 #ifdef _WIN32
-#include <io.h>  // Windows系统
+#include <io.h>  // Windows
 #else
-#include <unistd.h>  // Unix/Linux系统
+#include <unistd.h>  // Unix/Linux
 #endif
 
 #include <stdio.h>
@@ -20,6 +20,10 @@
 #include <vector>
 
 #include "config.h"
+
+#ifdef ENABLE_GPU
+#include <cuda_runtime_api.h>
+#endif
 
 #pragma warning(disable : 4996)
 

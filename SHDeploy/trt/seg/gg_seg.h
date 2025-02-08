@@ -1,6 +1,7 @@
 #ifndef TRT_GG_SEG_H
 #define TRT_GG_SEG_H
 #include "SHDeploy/trt/trt_backend_impl.h"
+#include "SHDeploy/op/core/OpFusedReorder_BGR2RGB_Normalization_Resize.h"
 namespace SHDeploy {
 
 class TrtGGSeg : public TrtBackendImpl {

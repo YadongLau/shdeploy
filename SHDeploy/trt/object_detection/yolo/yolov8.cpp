@@ -35,6 +35,29 @@ bool TrtYOLOV8Det::SetUp(const PredictorParam& param) {
   const std::string model_path = param.model_path[0];
   LoadModel(model_path);
   InitIO();
+  Op::OpFusedReorderBGR2RGBNormalizationLetterBoxParam op_param;
+  op_param.dst_height = config_.opt.input_opt.height;
+  op_param.dst_width = config_.opt.input_opt.width;
+  op_param.pad_value = 114;
+  op_param.means = {0.f,0.f,0.f};
+  op_param.stds = {255.f,255.f,255.f};
+  op_.SetParam(std::make_shared<SHDeploy::Op::OpFusedReorderBGR2RGBNormalizationLetterBoxParam>(op_param));
+  input_tensor_mat_.SetData({1,2048,2048,3},SHDeploy::DataType::INT8,SHDeploy::LayoutType::BHWC,SHDeploy::Device::CUDA,true,-1);
+  nvinfer1::Dims4 inputDims = {
+  input_tensors_[0].GetDims().d[0], input_tensors_[0].GetDims().d[1],
+  input_tensors_[0].GetDims().d[2], input_tensors_[0].GetDims().d[3]};
+
+  context_->setInputShape(input_tensors_[0].GetName().c_str(), inputDims); 
+
+  for (int input_idx = 0; input_idx < input_tensors_.size(); ++input_idx) {
+    context_->setTensorAddress(input_tensors_[input_idx].GetName().c_str(),
+                              input_tensors_[input_idx].DeviceData());
+  }
+
+  for (int output_idx = 0; output_idx < output_tensors_.size(); ++output_idx) {
+    context_->setTensorAddress(output_tensors_[output_idx].GetName().c_str(),
+                              output_tensors_[output_idx].DeviceData());
+  }
   SHDASSERT(input_tensors_[0].GetDims().d[2] == config_.opt.input_opt.height &&
                 input_tensors_[0].GetDims().d[3] == config_.opt.input_opt.width,
             "input(%d,%d): height or width can't match this model(%d,%d)",
@@ -46,30 +69,10 @@ bool TrtYOLOV8Det::SetUp(const PredictorParam& param) {
 bool TrtYOLOV8Det::Process(const PredictorInput input) {
   input_shape_list_.clear();
   scales_.clear();
-
   input_shape_list_.emplace_back(
       std::pair<int, int>(input.img.rows, input.img.cols));
-
-  nvinfer1::Dims4 inputDims = {
-      input_tensors_[0].GetDims().d[0], input_tensors_[0].GetDims().d[1],
-      input_tensors_[0].GetDims().d[2], input_tensors_[0].GetDims().d[3]};
-
-  context_->setInputShape(input_tensors_[0].GetName().c_str(), inputDims);
-
-  for (int input_idx = 0; input_idx < input_tensors_.size(); ++input_idx) {
-    context_->setTensorAddress(input_tensors_[input_idx].GetName().c_str(),
-                               input_tensors_[input_idx].DeviceData());
-  }
-
-  for (int output_idx = 0; output_idx < output_tensors_.size(); ++output_idx) {
-    context_->setTensorAddress(output_tensors_[output_idx].GetName().c_str(),
-                               output_tensors_[output_idx].DeviceData());
-  }
-
-  cv::Mat in = input.img;
-  PreProcess(in);
-  BlobFromImg(in, (float*)input_tensors_[0].HostData());
-  input_tensors_[0].To(Device::CUDA, *stream_);
+  input_tensor_mat_.CopyFromMat(input.img, SHDeploy::Device::CUDA,true,*stream_,-1);
+  op_.Run(input_tensor_mat_,input_tensors_[0].GetSHDTensor(),*stream_);
   context_->enqueueV3(*stream_);
   for (auto& out_tensor : output_tensors_) {
     out_tensor.To(Device::CPU, *stream_);
@@ -85,6 +88,11 @@ bool TrtYOLOV8Det::GetRes(DetPredictorOutput& res) {
                   scores,
                   classes
   */
+ 
+  auto op_param = std::dynamic_pointer_cast<Op::OpFusedReorderBGR2RGBNormalizationLetterBoxParam>(op_.GetParam());
+  if(op_param){
+    scales_.emplace_back(op_param->scale);
+  }
   cudaStreamSynchronize(*stream_);
   res.instances.clear();
   int det_w = input_tensors_[0].GetDims().d[3];
@@ -98,6 +106,7 @@ bool TrtYOLOV8Det::GetRes(DetPredictorOutput& res) {
   float* scores = static_cast<float*>(output_tensors_[2].HostData());
   int* classes = static_cast<int*>(output_tensors_[3].HostData());
   for (int i = 0; i < det_num[0]; i++) {
+
     DetInstance ins;
     float score = scores[i];
     float x0 = bboxes[i * 4] * scales_[0] - x_offset;

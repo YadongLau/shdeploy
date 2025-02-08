@@ -4,25 +4,20 @@ namespace SHDeploy {
 namespace Op {
 
 
-bool ReorderDataCPU(SHDTensor* input, const LayoutType src_layout, const LayoutType dst_layout, SHDTensor* output) {
+bool ReorderDataCPU(const SHDTensor& input, const LayoutType src_layout, const LayoutType dst_layout, SHDTensor& output) {
     // get shape and dtype
-    const int batch = static_cast<int>(input->Batch());
-    const int height = static_cast<int>(input->Height());
-    const int width = static_cast<int>(input->Width());
-    const int channels = static_cast<int>(input->Channels());
-    const int elem_size = static_cast<int>(input->DtypeSize());
+    const int batch = static_cast<int>(input.Batch());
+    const int height = static_cast<int>(input.Height());
+    const int width = static_cast<int>(input.Width());
+    const int channels = static_cast<int>(input.Channels());
+    const int elem_size = static_cast<int>(input.DtypeSize());
 
     // check input and output numele
-    assert(input->Numele() == output->Numele());
+    assert(input.Numele() == output.Numele());
 
     // get data pointer
-    void* src_data = input->HostData();
-    void* dst_data = output->HostData();
-
-    // inplace
-    if (&output == &input) {
-        dst_data = src_data;
-    }
+    const void* src_data = input.HostData();
+    void* dst_data = output.HostData();
 
     // reorder
     if (src_layout == LayoutType::BHWC && dst_layout == LayoutType::BCHW) {
@@ -40,7 +35,6 @@ bool ReorderDataCPU(SHDTensor* input, const LayoutType src_layout, const LayoutT
                 }
             }
         }
-        return true;
     } else if (src_layout == LayoutType::BCHW && dst_layout == LayoutType::BHWC) {
         #pragma omp parallel for collapse(2)
         for (int b = 0; b < batch; ++b) {
@@ -56,16 +50,15 @@ bool ReorderDataCPU(SHDTensor* input, const LayoutType src_layout, const LayoutT
                 }
             }
         }
-        return true;
     }else{
         SHDASSERT(false, "src_layout and dst_layout not match");
         return false;
     }
-
+    output.SetLayout(dst_layout);
     return false;
 }
 
-bool OpReorder_cpu( SHDTensor* input, SHDTensor* output, const OpReorderParam& param) {
+bool OpReorder_cpu(const SHDTensor& input, SHDTensor& output, const OpReorderParam& param) {
     // inplace
     return ReorderDataCPU(input, param.src_layout, param.dst_layout, output);
 }

@@ -9,6 +9,8 @@ namespace Op{
     SHOp: SHine OPerator
 */
 
+
+
 // declare DeviceRegistry
 template <typename F, F f>
 class DeviceRegistry;
@@ -46,24 +48,35 @@ inline DeviceInfo GetTensorDevice(const SHDTensor& tensor) {
     return DeviceInfo(tensor.GetDevice(), -1);
 }
 
+
+inline std::string GetDeviceStr(const DeviceInfo& device_info) {
+  std::string str = EnumString<Device>::ToString(device_info.device);
+  
+  if (device_info.index != -1) {
+    str.push_back(':');
+    str.append(std::to_string(device_info.index));
+  }
+  return str;
+}
+
 template<typename First, typename... Rest>
-Device GetFirstTensorDevice(const First& first, const Rest&... rest) {
+DeviceInfo GetFirstTensorDevice(const First& first, const Rest&... rest) {
     if constexpr (std::is_same_v<std::decay_t<First>, SHDTensor>) {
         return GetTensorDevice(first);
     } else {
         if constexpr (sizeof...(Rest) > 0) {
             return GetFirstTensorDevice(rest...);
         } else {
-            return Device();
+            return DeviceInfo();
         }
     }
 }
 
 template<typename T>
-std::pair<int, Device> CheckDeviceConsistency(
-    const Device& target, int idx, const T& arg) {
+std::pair<int, DeviceInfo> CheckDeviceConsistency(
+    const DeviceInfo& target, int idx, const T& arg) {
     if constexpr (std::is_same_v<std::decay_t<T>, SHDTensor>) {
-        Device dev = GetTensorDevice(arg);
+        DeviceInfo dev = GetTensorDevice(arg);
         return dev == target ? 
             std::make_pair(idx + 1, dev) : 
             std::make_pair(idx, dev);
@@ -72,8 +85,8 @@ std::pair<int, Device> CheckDeviceConsistency(
 }
 
 template<typename First, typename... Rest>
-std::pair<int, Device> CheckDeviceConsistency(
-    const Device& target, int idx,
+std::pair<int, DeviceInfo> CheckDeviceConsistency(
+    const DeviceInfo& target, int idx,
     const First& first, const Rest&... rest) {
     auto result = CheckDeviceConsistency(target, idx, first);
     if (result.first == idx) {
@@ -87,22 +100,21 @@ template <typename Registry, typename... Args>
 auto Dispatch(const Registry& registry, 
              const char* name, 
              Args&&... args) {
-    auto device = GetFirstTensorDevice(std::forward<Args>(args)...);
-    
+    auto device_info = GetFirstTensorDevice(std::forward<Args>(args)...);
     auto inconsist = CheckDeviceConsistency(
-        device, 0, std::forward<Args>(args)...);
+        device_info, 0, std::forward<Args>(args)...);
     
     SHDASSERT(inconsist.first >= int(sizeof...(Args)), 
               "%s: at param %d, inconsistent device: %s vs %s\n",
               name, inconsist.first,
               GetDeviceStr(inconsist.second).c_str(),
-              GetDeviceStr(device).c_str());
+              GetDeviceStr(device_info).c_str());
     
-    auto f_ptr = registry.Find(device.type);
+    auto f_ptr = registry.Find(device_info.device);
     
     SHDASSERT(f_ptr != nullptr,
               "%s: implementation for device %s not found.\n",
-              name, GetDeviceStr(device).c_str());
+              name, GetDeviceStr(device_info).c_str());
     
     return f_ptr(std::forward<Args>(args)...);
 }
@@ -125,7 +137,6 @@ auto Dispatch(const Registry& registry,
 
 struct OpParam {
     virtual ~OpParam() = default;
-    virtual bool Validate() const = 0;
 };
 }
 #endif

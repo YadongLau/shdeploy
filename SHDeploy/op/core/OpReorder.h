@@ -13,13 +13,13 @@ struct OpReorderParam : public OpParam {
     LayoutType dst_layout;
 };
 
-using OpReorderImpl = bool (*)(SHDTensor* input, SHDTensor* output, const OpReorderParam& param);
-bool OpReorder_impl(SHDTensor* input, SHDTensor* output, const OpReorderParam& param);
+using OpReorderImpl = bool (*)(const SHDTensor& input, SHDTensor& output, const OpReorderParam& param);
+bool OpReorder_impl(const SHDTensor& input, SHDTensor& output, const OpReorderParam& param);
 
 class OpReorder : public PreprocessOp {
 public:
-    bool Run(SHDTensor* input, SHDTensor* output) override {
-        return OpReorder_impl(input, output, *static_cast<OpReorderParam*>(param_.get()));
+    bool Run(const SHDTensor& input, SHDTensor& output) override {
+        return DISPATCH_DEVICE_IMPL(OpReorder_impl, input, output, *param_);
     }
     void SetParam(std::shared_ptr<OpParam> param) override {
         param_ = std::dynamic_pointer_cast<OpReorderParam>(param);

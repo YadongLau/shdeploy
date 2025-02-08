@@ -32,6 +32,27 @@ enum class DataType {
   FP64C3
 };
 
+template <DataType dt>
+struct DataTypeTraits{};
+// 特化各种数据类型
+template<> struct DataTypeTraits<DataType::BOOL>   { using type = bool; };
+template<> struct DataTypeTraits<DataType::UINT8>  { using type = uint8_t; };
+template<> struct DataTypeTraits<DataType::UINT8C3>{ using type = uint8_t; };
+template<> struct DataTypeTraits<DataType::INT8>   { using type = int8_t; };
+template<> struct DataTypeTraits<DataType::INT8C3> { using type = int8_t; };
+template<> struct DataTypeTraits<DataType::INT16>  { using type = int16_t; };
+template<> struct DataTypeTraits<DataType::INT16C3>{ using type = int16_t; };
+template<> struct DataTypeTraits<DataType::INT32>  { using type = int32_t; };
+template<> struct DataTypeTraits<DataType::INT32C3>{ using type = int32_t; };
+template<> struct DataTypeTraits<DataType::INT64>  { using type = int64_t; };
+template<> struct DataTypeTraits<DataType::INT64C3>{ using type = int64_t; };
+template<> struct DataTypeTraits<DataType::FP32>   { using type = float; };
+template<> struct DataTypeTraits<DataType::FP32C3> { using type = float; };
+template<> struct DataTypeTraits<DataType::FP64>   { using type = double; };
+template<> struct DataTypeTraits<DataType::FP64C3> { using type = double; };
+
+
+
 
 // CHW, HWC
 enum class LayoutType { BCHW, BHWC };
@@ -120,12 +141,12 @@ class SHDTensor {
   SHDTensor();
   ~SHDTensor();
   void SetData(const std::vector<size_t> &tensor_shape,
-               const DataType &data_type, const Device &device = Device::CPU);
+               const DataType &data_type, const LayoutType &layout, const Device &device = Device::CPU);
   void CopyFromMat(const cv::Mat &mat, const Device &device = Device::CPU);
   void Reshape(const std::vector<size_t> &tensor_shape);
 #ifdef ENABLE_GPU
   void SetData(const std::vector<size_t> &tensor_shape,
-               const DataType &data_type, const Device &device,
+               const DataType &data_type, const LayoutType &layout, const Device &device,
                bool pinned_memory = true, int device_id = -1);
   void CopyFromMat(const cv::Mat &mat, const Device &device,
                       bool pinned_memory = true,cudaStream_t stream = nullptr, int device_id = -1);
@@ -142,7 +163,8 @@ class SHDTensor {
   size_t Nbytes() const;
   DataType Dtype() const;
   size_t DtypeSize() const;
-  LayoutType Layout() const;
+  LayoutType GetLayout() const;
+  void SetLayout(LayoutType layout);
   void *HostData();
   const void *HostData() const;
   void *ExternData();

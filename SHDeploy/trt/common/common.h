@@ -31,6 +31,7 @@ class TrtTensor {
   int GetMinBatchSize();
   int GetOptBatchSize();
   int GetMaxBatchSize();
+  SHDTensor& GetSHDTensor();
   std::string GetName();
   nvinfer1::Dims GetDims();
   std::string String();

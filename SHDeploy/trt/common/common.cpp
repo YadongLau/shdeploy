@@ -23,7 +23,7 @@ TrtTensor::TrtTensor(const std::string& name, const nvinfer1::Dims& dim,
   dims_ = dim;
   dtype_ = dtype;
   tensor_.SetName(name);
-  tensor_.SetData(tensor_shape, TrtType2DataType(dtype), Device::CUDA, true, -1);
+  tensor_.SetData(tensor_shape, TrtType2DataType(dtype), LayoutType::BCHW, Device::CUDA, true, -1);
 }
 void TrtTensor::Reshape(const std::vector<size_t>& shape) {
   tensor_.Reshape(shape);
@@ -44,6 +44,8 @@ int TrtTensor::GetMinBatchSize() { return min_batch_size_; }
 int TrtTensor::GetOptBatchSize() { return opt_batch_size_; }
 
 int TrtTensor::GetMaxBatchSize() { return max_batch_size_; }
+
+SHDTensor& TrtTensor::GetSHDTensor() { return tensor_; }
 
 std::string TrtTensor::GetName() { return tensor_.GetName(); }
 

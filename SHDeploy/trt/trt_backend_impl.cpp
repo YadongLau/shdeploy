@@ -16,6 +16,7 @@ bool TrtBackendImpl::StreamInit() {
             delete stream;
           }
         });
+    cudaStreamCreate(stream_.get());
     return true;
   });
 }

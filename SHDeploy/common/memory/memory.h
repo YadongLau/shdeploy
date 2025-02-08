@@ -25,7 +25,7 @@ template <>
 class Allocator<Device::CPU> {
  public:
   void operator()(void **ptr, size_t size, bool pinned_memory) const {
-    std::cout << "Allocator<Device::CPU>::operator() size: " << size << ", pinned_memory: " << pinned_memory << std::endl;
+    // std::cout << "Allocator<Device::CPU>::operator() size: " << size << ", pinned_memory: " << pinned_memory << std::endl;
     if(pinned_memory){
       #ifdef ENABLE_GPU
       SHDASSERT(cudaHostAlloc(ptr, size, cudaHostAllocDefault) == cudaSuccess, "error : host memory allocation failed");
@@ -78,7 +78,7 @@ template <>
 class Allocator<Device::CUDA> {
  public:
   void operator()(void **ptr, size_t size) const {
-    std::cout << "Allocator<Device::CUDA>::operator() size: " << size << std::endl;
+    // std::cout << "Allocator<Device::CUDA>::operator() size: " << size << std::endl;
     SHDASSERT(cudaMalloc(ptr, size) == cudaSuccess, "error : gpu memory allocation failed");
   }
 
