@@ -1,7 +1,8 @@
 #ifndef TRT_GG_SEG_H
 #define TRT_GG_SEG_H
 #include "SHDeploy/trt/trt_backend_impl.h"
-#include "SHDeploy/op/core/OpFusedReorder_BGR2RGB_Normalization_Resize.h"
+#include "SHDeploy/op/core/OpFusedReorder_BGR2RGB_Normalization_LetterBox.h"
+
 namespace SHDeploy {
 
 class TrtGGSeg : public TrtBackendImpl {
@@ -18,6 +19,8 @@ class TrtGGSeg : public TrtBackendImpl {
     int right;
     double ratio;
   } get_ratio = {0};
+  SHDeploy::Op::OpFusedReorderBGR2RGBNormalizationLetterBox op_;
+  SHDTensor input_tensor_mat_;
   ScalinRatio BorderBox(const cv::Mat& image, cv::Mat& out_image,
                         const cv::Size& new_shape = cv::Size(640, 640),
                         const cv::Scalar& color = cv::Scalar(114, 114, 114));

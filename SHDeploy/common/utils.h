@@ -21,9 +21,7 @@
 
 #include "config.h"
 
-#ifdef ENABLE_GPU
-#include <cuda_runtime_api.h>
-#endif
+
 
 #pragma warning(disable : 4996)
 

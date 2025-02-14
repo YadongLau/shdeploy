@@ -85,9 +85,10 @@ void SHDTensor::CopyFromMat(const cv::Mat &mat, const Device &device,
   } else {
     aligned_mat = mat;
   }
+  SHDeploy::Memcpy<Device::CPU>()(host_data_ptr_, aligned_mat.data, Nbytes());
 #ifdef ENABLE_GPU
   if (device == Device::CUDA) {
-    SHDeploy::Memcpy<Device::CUDA>()(ExternData(), aligned_mat.data, Nbytes(), cudaMemcpyHostToDevice, stream);
+    SHDeploy::Memcpy<Device::CUDA>()(ExternData(), host_data_ptr_, Nbytes(), cudaMemcpyHostToDevice, stream);
   }
 #endif
 }

@@ -17,6 +17,10 @@ struct OpFusedReorderBGR2RGBNormalizationLetterBoxParam : public OpParam {
   int dst_height;
   int dst_width;
   float scale = 1.0;
+  int pad_left =0;
+  int pad_right =0;
+  int pad_top = 0;
+  int pad_bottom= 0;
   uint8_t pad_value;
   ~OpFusedReorderBGR2RGBNormalizationLetterBoxParam() {
     if (cuda_alloced) {
@@ -26,9 +30,7 @@ struct OpFusedReorderBGR2RGBNormalizationLetterBoxParam : public OpParam {
   }
 };
 
-// using OpFusedReorderBGR2RGBNormalizationLetterBoxImpl = bool (*)(const
-// SHDTensor& input, SHDTensor& output,
-// OpFusedReorderBGR2RGBNormalizationLetterBoxParam& param);
+
 bool OpFusedReorderBGR2RGBNormalizationLetterBox_cuda_impl(
     const SHDTensor& input, SHDTensor& output,
     OpFusedReorderBGR2RGBNormalizationLetterBoxParam& param,

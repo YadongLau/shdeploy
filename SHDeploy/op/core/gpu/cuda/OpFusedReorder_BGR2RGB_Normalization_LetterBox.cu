@@ -96,43 +96,28 @@ bool OpFusedReorderBGR2RGBNormalizationLetterBox_cuda(
                                      cudaMemcpyHostToDevice, stream);
     param.cuda_alloced = true;
   }
-  // std::cout << "input:" << input.Numele() << std::endl;
-  // std::cout << "input:" << input.Dtype() << std::endl;
-  // std::cout << "output:" << output.Numele() << std::endl;
-  // std::cout << "output:" << output.Dtype() << std::endl;
 
   const size_t batch = input.Batch();
   const size_t height = input.Height();
   const size_t width = input.Width();
   const size_t channels = input.Channels();
   const size_t elem_size = input.DtypeSize();
-  // std::cout << "batch:" << batch << std::endl;
-  // std::cout << "height:" << height << std::endl;
-  // std::cout << "width:" << width << std::endl;
-  // std::cout << "channels:" << channels << std::endl;
-  // std::cout << "elem_size:" << elem_size << std::endl;
   const int dst_height = param.dst_height;
   const int dst_width = param.dst_width;
-  // std::cout << "dst_height:" << dst_height << std::endl;
-  // std::cout << "dst_width:" << dst_width << std::endl;
   float scale_x = static_cast<float>(dst_width) / static_cast<float>(width);
   float scale_y = static_cast<float>(dst_height) / static_cast<float>(height);
-  // std::cout << "scale_x:" << scale_x << std::endl;
-  // std::cout << "scale_y:" << scale_y << std::endl;
   float scale = min(scale_x, scale_y);
-  // std::cout << "scale:" << scale << std::endl;
-  param.scale = 1.f / scale;
   float new_width = width * scale;
   float new_height = height * scale;
   float offset_x = (dst_width - new_width) / 2.f;
   float offset_y = (dst_height - new_height) / 2.f;
-  // std::cout << "new_width:" << new_width << std::endl;
-  // std::cout << "new_height:" << new_height << std::endl;
-  // std::cout << "offset_x:" << offset_x << std::endl;
-  // std::cout << "offset_y:" << offset_y << std::endl;
-
   const uint8_t pad_value = param.pad_value;
   assert(input.Numele() == output.Numele());
+  param.scale = 1.f / scale;
+  param.pad_left = offset_x;
+  param.pad_right = offset_x;
+  param.pad_top = offset_y;
+  param.pad_bottom = offset_y;
 
   const void* src_data = input.ExternData();
   void* dst_data = output.ExternData();

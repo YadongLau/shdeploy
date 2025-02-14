@@ -2,6 +2,9 @@
 #define SHDEPLOY_OP_CORE_CUDA_UTILS_SATURATE_CAST_H
 
 #include "SHDeploy/common/common.h"
+#ifdef ENABLE_GPU
+#include <cuda_runtime_api.h>
+#endif
 namespace SHDeploy {
 namespace Op {
 
