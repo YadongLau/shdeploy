@@ -43,21 +43,7 @@ bool TrtYOLOV8Det::SetUp(const PredictorParam& param) {
   op_param.stds = {255.f,255.f,255.f};
   op_.SetParam(std::make_shared<SHDeploy::Op::OpFusedReorderBGR2RGBNormalizationLetterBoxParam>(op_param));
   input_tensor_mat_.SetData({1,2048,2048,3},SHDeploy::DataType::INT8,SHDeploy::LayoutType::BHWC,SHDeploy::Device::CUDA,true,-1);
-  nvinfer1::Dims4 inputDims = {
-  input_tensors_[0].GetDims().d[0], input_tensors_[0].GetDims().d[1],
-  input_tensors_[0].GetDims().d[2], input_tensors_[0].GetDims().d[3]};
 
-  context_->setInputShape(input_tensors_[0].GetName().c_str(), inputDims); 
-
-  for (int input_idx = 0; input_idx < input_tensors_.size(); ++input_idx) {
-    context_->setTensorAddress(input_tensors_[input_idx].GetName().c_str(),
-                              input_tensors_[input_idx].DeviceData());
-  }
-
-  for (int output_idx = 0; output_idx < output_tensors_.size(); ++output_idx) {
-    context_->setTensorAddress(output_tensors_[output_idx].GetName().c_str(),
-                              output_tensors_[output_idx].DeviceData());
-  }
   SHDASSERT(input_tensors_[0].GetDims().d[2] == config_.opt.input_opt.height &&
                 input_tensors_[0].GetDims().d[3] == config_.opt.input_opt.width,
             "input(%d,%d): height or width can't match this model(%d,%d)",
@@ -128,79 +114,6 @@ bool TrtYOLOV8Det::GetRes(DetPredictorOutput& res) {
   return true;
 }
 
-bool TrtYOLOV8Det::PreProcess(cv::Mat& img) {
-  scales_.emplace_back(LetterBox(
-      img, img, {config_.opt.input_opt.width, config_.opt.input_opt.height}, 32,
-      {
-          114,
-          114,
-          114,
-      },
-      true));
-  cv::cvtColor(img, img, cv::COLOR_BGR2RGB);
-  return true;
-}
-
-float TrtYOLOV8Det::LetterBox(const cv::Mat& image, cv::Mat& out_image,
-                              const cv::Size& new_shape, int stride,
-                              const cv::Scalar& color, bool fixed_shape,
-                              bool scale_up) {
-  cv::Size shape = image.size();
-  float r = std::min((float)new_shape.height / (float)shape.height,
-                     (float)new_shape.width / (float)shape.width);
-
-  if (!scale_up) {
-    r = std::min(r, 1.0f);
-  }
-  int unpad_width = (int)std::round((float)shape.width * r);
-  int unpad_height = (int)std::round((float)shape.height * r);
-
-  cv::Mat tmp;
-
-  if (shape.width != unpad_width || shape.height != unpad_height) {
-    cv::resize(image, tmp, cv::Size(unpad_width, unpad_height));
-  } else {
-    tmp = image.clone();
-  }
-
-  float dw = new_shape.width - unpad_width;
-  float dh = new_shape.height - unpad_height;
-  if (!fixed_shape) {
-    dw = (float)((int)dw % stride);
-    dh = (float)((int)dh % stride);
-  }
-
-  dw /= 2.0f;
-  dh /= 2.0f;
-
-  int top = int(std::round(dh - 0.1f));
-  int bottom = int(std::round(dh + 0.1f));
-  int left = int(std::round(dw - 0.1f));
-  int right = int(std::round(dw + 0.1f));
-
-  cv::copyMakeBorder(tmp, out_image, top, bottom, left, right,
-                     cv::BORDER_CONSTANT, color);
-  return 1.0f / r;
-}
-
-bool TrtYOLOV8Det::BlobFromImg(const cv::Mat& img, float* blob) {
-  int channels = 3;
-  int img_h = img.rows;
-  int img_w = img.cols;
-#pragma omp parallel for num_threads(channels)
-  for (int c = 0; c < channels; c++) {
-    for (size_t h = 0; h < img_h; h++) {
-      for (size_t w = 0; w < img_w; w++) {
-        blob[c * img_w * img_h + h * img_w + w] =
-            (((float)img.at<cv::Vec3b>(h, w)[c]) -
-             config_.opt.input_opt.means[c]) /
-            config_.opt.input_opt.stds[c];
-      }
-    }
-  }
-
-  return true;
-}
 bool TrtYOLOV8Det::NMSPlugin() {
   auto previous_output = network_->getOutput(0);
   network_->unmarkOutput(*previous_output);

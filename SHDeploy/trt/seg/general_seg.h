@@ -11,8 +11,6 @@ class TrtGeneralSeg : public TrtBackendImpl {
   bool GetRes(SegPredictorOutput& res);
 
  private:
-  bool PreProcess(cv::Mat& img);
-  bool BlobFromImg(const cv::Mat& img, float* blob);
   SHDeploy::Op::OpFusedReorderBGR2RGBNormalizationResize op_;
   SHDTensor input_tensor_mat_;
   TrtSegYamlParser config_;

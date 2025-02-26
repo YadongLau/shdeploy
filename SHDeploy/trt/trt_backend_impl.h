@@ -14,12 +14,7 @@ class Logger : public nvinfer1::ILogger {
   };
 };
 
-// static auto StreamDeleter = [](cudaStream_t* pStream) {
-//   if (pStream) {
-//     static_cast<void>(cudaStreamDestroy(*pStream));
-//     delete pStream;
-//   }
-// };
+
 extern Logger TrtLogger;
 
 class TrtBackendImpl {

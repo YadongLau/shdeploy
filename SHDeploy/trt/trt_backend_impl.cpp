@@ -193,11 +193,16 @@ bool TrtBackendImpl::InitIO() {
       auto t_dim = engine_->getBindingDimensions(i);
       if (engine_->bindingIsInput(i)) {
         input_tensors_.emplace_back(std::move(TrtTensor(name, t_dim, t_dtype)));
+        context_->setInputShape(input_tensors_.back().GetName().c_str(), input_tensors_.back().GetDims());
+        context_->setTensorAddress(input_tensors_.back().GetName().c_str(),
+        input_tensors_.back().DeviceData());
         SHDINFO << input_tensors_.back().String() << std::endl;
         SHDINFO << engine_->getBindingFormatDesc(i) << std::endl;
       } else {
         output_tensors_.emplace_back(
             std::move(TrtTensor(name, t_dim, t_dtype)));
+        context_->setTensorAddress(output_tensors_.back().GetName().c_str(),
+        output_tensors_.back().DeviceData());
         SHDINFO << output_tensors_.back().String() << std::endl;
         SHDINFO << engine_->getBindingFormatDesc(i) << std::endl;
       }

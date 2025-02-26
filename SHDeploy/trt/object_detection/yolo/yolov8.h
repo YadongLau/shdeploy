@@ -14,14 +14,7 @@ class TrtYOLOV8Det : public TrtBackendImpl {
   bool GetRes(DetPredictorOutput& res);
 
  private:
-  bool PreProcess(cv::Mat& img);
-  bool BlobFromImg(const cv::Mat& img, float* blob);
   bool NMSPlugin();
-  float LetterBox(const cv::Mat& image, cv::Mat& out_image,
-                  const cv::Size& new_shape = cv::Size(640, 640),
-                  int stride = 32,
-                  const cv::Scalar& color = cv::Scalar(114, 114, 114),
-                  bool fixed_shape = false, bool scale_up = true);
   SHDeploy::Op::OpFusedReorderBGR2RGBNormalizationLetterBox op_;
   SHDTensor input_tensor_mat_;
   TrtDetYamlParser config_;

@@ -12,8 +12,6 @@ class TrtGeneralCls : public TrtBackendImpl {
   bool GetRes(ClsPredictorOutput& res);
 
  private:
-  bool PreProcess(cv::Mat& img);
-  bool BlobFromImg(const cv::Mat& img, float* blob);
   SHDeploy::Op::OpFusedReorderBGR2RGBNormalizationResize op_;
   SHDTensor input_tensor_mat_;
   TrtClsYamlParser config_;
