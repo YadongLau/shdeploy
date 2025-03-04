@@ -11,6 +11,8 @@ namespace Op{
 
 
 
+
+
 // declare DeviceRegistry
 template <typename F, F f>
 class DeviceRegistry;
