@@ -52,6 +52,7 @@ int DecryptStream(std::istream& cipher_stream, std::ostream& plain_stream,
   }
 
   std::string key_str = baidu::base::base64::base64_decode(key_base64.c_str());
+
   int ret_check = util::SystemUtils::check_key_match(key_str, cipher_stream);
   if (ret_check != CODE_OK) {
     SHDERROR << "check key failed in decrypt_file, code: " << ret_check
@@ -97,7 +98,7 @@ int DecryptStream(std::istream& cipher_stream, std::ostream& plain_stream,
 
 std::string Decrypt(const std::string& cipher, const std::string& key) {
   const std::string real_key = "Sv2YnVJkNx02do1NFIlGT0ndoY/HUxPS8yBg7c4ajsc=";
-  std::string input = baidu::base::base64::base64_decode(cipher);
+  std::string input = baidu::base::base64::base64_decode(cipher); 
   std::istringstream isst_cipher(input);
   std::ostringstream osst_plain;
   int ret = DecryptStream(isst_cipher, osst_plain, real_key);
