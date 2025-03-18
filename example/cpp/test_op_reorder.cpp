@@ -24,7 +24,7 @@ int main() {
     x.CopyFromMat(img, SHDeploy::Device::CUDA,true,nullptr,-1);
 
 
-
+    // 声明
     SHDeploy::SHDTensor y;
     y.SetData({1,1440,1440,3},SHDeploy::DataType::FP32,SHDeploy::LayoutType::BHWC,SHDeploy::Device::CUDA,true,-1);
     // y.CopyFromMat(img, SHDeploy::Device::CUDA,true,nullptr,-1);

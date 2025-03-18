@@ -15,7 +15,6 @@
                  .count() /                                                 \
              num);
 
-// 定义文件分隔
 #ifdef WIN32
 #define FILE_SEPARATOR "\\"
 #else
@@ -62,11 +61,11 @@ void test_det(const SHDeploy::HWDevice& deivce) {
     SHDeploy::DetPredictorOutput res;
     infer.SetUp(model_dir, deivce);
     input.img =  cv::imread(img_path);
-    for (int i = 0; i < 1; ++i) {
+    for (int i = 0; i < 10; ++i) {
       infer.Process(input);
       infer.GetRes(res);
     }
-    int infer_num = 10000;
+    int infer_num = 1;
     TIMERSTART(infer);
     for (int i = 0; i < infer_num; ++i) {
       infer.Process(input);
@@ -109,13 +108,14 @@ void test_seg(const SHDeploy::HWDevice& deivce) {
     input.img = cv::imread(img_path);
     for (int i = 0; i < 10; ++i) {
       infer.Process(input);
-      // infer.GetRes(res);
+      infer.GetRes(res);
     }
-    int infer_num = 1000;
+    int infer_num = 100;
     TIMERSTART(infer);
+
     for (int i = 0; i < infer_num; ++i) {
       infer.Process(input);
-      // infer.GetRes(res);
+      infer.GetRes(res);
     }
     TIMEREND(infer);
     DURATION_ms(infer, infer_num);
@@ -200,13 +200,32 @@ int main() {
     } else if (device == SHDeploy::HWDevice::NVIDIA_GPU) {
       std::cout << "#############nvidia gpu#############" << std::endl;
     }
-    test_cls(device);
+    // test_cls(device);
     // test_seg(device);
     // 开启两个线程测试
+    std::thread t1(test_cls, device);
+    // std::thread t2(test_seg, device);
+    // std::thread t3(test_seg, device);
+    // std::thread t4(test_seg, device);
+    // std::thread t5(test_seg, device);
+    // std::thread t6(test_seg, device);
+    // std::thread t7(test_seg, device);
+    // std::thread t8(test_seg, device);
+    // std::thread t9(test_seg, device);
+    // std::thread t10(test_seg, device);
+    // std::thread t3(test_det, device);
+    // std::thread t4(test_det, device);
 
-
-
-    // test_det(device);
-    // getchar();
+    t1.join();
+    // t2.join();
+    // t3.join();
+    // t4.join();
+    // t5.join();
+    // t6.join();
+    // t7.join();
+    // t8.join();
+    // t9.join();
+    // t10.join();
+    getchar();
   }
 }
