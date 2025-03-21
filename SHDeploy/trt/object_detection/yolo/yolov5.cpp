@@ -11,20 +11,25 @@ bool TrtYOLOV5Det::LoadModel(const std::string& model_path) {
     SaveTrtSerialized(model_path);
   } else if (FILE_POSTFIX(model_path) == TO_STRING(SHDEPLOY_T_MODEL_POSTFIX) ||
              FILE_POSTFIX(model_path) == ".trt") {
-    if (!LoadTrt(model_path)) {
-      std::string onnx_model_path(
-          model_path, 0, model_path.size() - FILE_POSTFIX(model_path).length());
-      onnx_model_path = onnx_model_path + TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX);
-      if (std::filesystem::exists(onnx_model_path)) {
-        LoadONNX(onnx_model_path);
+      if (!LoadTrt(model_path)) {
+        SHDWARNING << "load t model failed, will try regenerating t file again"
+                    << std::endl;
+        std::string base_path = model_path.substr(0, model_path.size() - FILE_POSTFIX(model_path).length());
+        std::string model_path;
+        if (std::filesystem::exists(base_path +
+                                    TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX))) {
+          model_path = base_path + TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX);
+        } else if (std::filesystem::exists(base_path + ".onnx")) {
+          model_path = base_path + ".onnx";
+        } else {
+          SHDERROR << "Can't find model: " << base_path << std::endl;
+          return false;
+        }
+        LoadONNX(model_path);
         NMSPlugin();
         BuildEngine();
-        SaveTrtSerialized(onnx_model_path);
-      } else {
-        SHDERROR << "Can't find  model: " << onnx_model_path << std::endl;
-        return false;
+        SaveTrtSerialized(model_path);
       }
-    }
   }
 }
 

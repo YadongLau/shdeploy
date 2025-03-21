@@ -99,22 +99,20 @@ bool TrtBackendImpl::LoadModel(const std::string& model_path) {
       if (!LoadTrt(model_path)) {
         SHDWARNING << "load t model failed, will try regenerating t file again"
                    << std::endl;
-        std::string onnx_model_path(
-            model_path, 0,
-            model_path.size() - FILE_POSTFIX(model_path).length());
-        if (std::filesystem::exists(onnx_model_path +
+        std::string base_path = model_path.substr(0, model_path.size() - FILE_POSTFIX(model_path).length());
+        std::string model_path;
+        if (std::filesystem::exists(base_path +
                                     TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX))) {
-          LoadONNX(onnx_model_path + TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX));
-          BuildEngine();
-          SaveTrtSerialized(model_path);
-        } else if (std::filesystem::exists(onnx_model_path + ".onnx")) {
-          LoadONNX(onnx_model_path + ".onnx");
-          BuildEngine();
-          SaveTrtSerialized(model_path);
+          model_path = base_path + TO_STRING(SHDEPLOY_RAW_MODEL_POSTFIX);
+        } else if (std::filesystem::exists(base_path + ".onnx")) {
+          model_path = base_path + ".onnx";
         } else {
-          SHDERROR << "Can't find model: " << onnx_model_path << std::endl;
+          SHDERROR << "Can't find model: " << base_path << std::endl;
           return false;
         }
+        LoadONNX(model_path);
+        BuildEngine();
+        SaveTrtSerialized(model_path);
       }
     }
   });
