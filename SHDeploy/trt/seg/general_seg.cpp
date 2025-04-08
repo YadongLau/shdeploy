@@ -46,7 +46,7 @@ bool TrtGeneralSeg::GetRes(SegPredictorOutput& res) {
   int ori_h = input_shape_list_[0].first;
   res.mask.resize(class_num);
   cv::Mat mask = cv::Mat(det_h, det_w, CV_32SC1, h_out1);
-#pragma omp parallel for num_threads(class_num)
+// #pragma omp parallel for num_threads(class_num)
   for (int c = 0; c < class_num; c++) {
     res.mask[c] = (mask == c) / 255;
     res.mask[c].convertTo(res.mask[c], CV_8UC1);
