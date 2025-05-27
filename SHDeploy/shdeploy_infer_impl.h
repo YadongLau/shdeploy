@@ -14,6 +14,7 @@ class SHDeployInferImpl {
   virtual bool GetRes(SegPredictorOutput& res);
   virtual bool GetRes(DetPredictorOutput& res);
   virtual bool GetRes(InsSegPredictiorOutput& res);
+  virtual bool GetRes(OBBPredictorOutput& res);
   virtual bool GetBatchRes(std::vector<ClsPredictorOutput>& res);
   virtual bool GetBatchRes(std::vector<SegPredictorOutput>& res);
   virtual bool GetBatchRes(std::vector<DetPredictorOutput>& res);

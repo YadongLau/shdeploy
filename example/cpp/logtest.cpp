@@ -96,7 +96,55 @@ void test_det(const SHDeploy::HWDevice& deivce) {
     std::cerr << "error : " << e.what() << '\n';
   }
 }
+void test_obb(const SHDeploy::HWDevice& deivce) {
+  try {
+    SHDeploy::SHDeployInfer infer = SHDeploy::SHDeployInfer();
+    std::string model_dir = MODEL_DIR + "/" + "obb";
+    std::string img_path = model_dir + "/" + "test.jpg";
+    SHDeploy::PredictorInput input;
+    SHDeploy::OBBPredictorOutput res;
+    infer.SetUp(model_dir, deivce);
+    cv::Mat in_mat = cv::imread(img_path);
+    for (int i = 0; i < 1; ++i) {
+      input.img = in_mat.clone();
+      infer.Process(input);
+      infer.GetRes(res);
+    }
+    int infer_num = 1;
+    TIMERSTART(infer);
+    for (int i = 0; i < infer_num; ++i) {
+      infer.Process(input);
+      infer.GetRes(res);
+    }
+    TIMEREND(infer);
+    DURATION_ms(infer, infer_num);
+    auto vis_img = input.img.clone();
+    for (auto& bbox : res.instances) {
+      // Create rotated rectangle
+      cv::RotatedRect rotatedRect(cv::Point2f(bbox.x, bbox.y), cv::Size2f(bbox.w, bbox.h), bbox.angle);
 
+      // Get the four vertices
+      cv::Point2f vertices[4];
+      rotatedRect.points(vertices);
+
+      // Draw lines between the vertices
+      for (int i = 0; i < 4; ++i) {
+          cv::line(vis_img, vertices[i], vertices[(i + 1) % 4], cv::Scalar(0, 255, 0), 2);
+      }
+
+      // text
+      cv::putText(vis_img,
+                  std::to_string(bbox.id) + ":" + std::to_string(bbox.score),
+                  cv::Point(bbox.x, bbox.y), cv::FONT_HERSHEY_SIMPLEX, 0.5,
+                  cv::Scalar(0, 255, 0), 1);
+      std::cout << std::to_string(bbox.id) + ":" + std::to_string(bbox.score) << ", angle :" << std::to_string(bbox.angle)
+                << std::endl;
+    }
+    cv::imwrite(model_dir + "/" + "det_vis.jpg", vis_img);
+  } catch (const std::exception& e) {
+    std::cerr << "error : " << e.what() << '\n';
+  }
+}
 void test_seg(const SHDeploy::HWDevice& deivce) {
   try {
     SHDeploy::SHDeployInfer infer = SHDeploy::SHDeployInfer();
@@ -201,31 +249,8 @@ int main() {
       std::cout << "#############nvidia gpu#############" << std::endl;
     }
     // test_cls(device);
-    // test_seg(device);
-    // 开启两个线程测试
-    std::thread t1(test_cls, device);
-    // std::thread t2(test_seg, device);
-    // std::thread t3(test_seg, device);
-    // std::thread t4(test_seg, device);
-    // std::thread t5(test_seg, device);
-    // std::thread t6(test_seg, device);
-    // std::thread t7(test_seg, device);
-    // std::thread t8(test_seg, device);
-    // std::thread t9(test_seg, device);
-    // std::thread t10(test_seg, device);
-    // std::thread t3(test_det, device);
-    // std::thread t4(test_det, device);
-
-    t1.join();
-    // t2.join();
-    // t3.join();
-    // t4.join();
-    // t5.join();
-    // t6.join();
-    // t7.join();
-    // t8.join();
-    // t9.join();
-    // t10.join();
+    // test_seg_dir(device);
+    test_obb(device);
     getchar();
   }
 }

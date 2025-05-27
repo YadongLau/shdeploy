@@ -43,6 +43,17 @@ ref class SHDetPredictor : public SHBasePredictor {
 };
 
 public
+ref class SHOBBPredictor : public SHBasePredictor {
+ public:
+  ErrorInfo Process(System::Drawing::Bitmap ^ input,
+                    OBBPredictorOutput ^ % res);
+  ErrorInfo Process(array<System::Byte> ^ input, int width, int height,
+                    int channels, OBBPredictorOutput ^ % res);
+};
+
+
+
+public
 ref class SHSegPredictor : public SHBasePredictor {
  public:
   ErrorInfo Process(System::Drawing::Bitmap ^ input, SegPredictorOutput ^ % res,

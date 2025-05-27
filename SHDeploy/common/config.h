@@ -2,7 +2,7 @@
 #ifndef SDP_CONFIG_H
 #define SDP_CONFIG_H
 
-#define SHDEPLOY_VERSION_MAJOR 1
+#define SHDEPLOY_VERSION_MAJOR 2
 #define SHDEPLOY_VERSION_MINOR 0
 #define SHDEPLOY_VERSION_PATCH 0
 
@@ -27,7 +27,7 @@
 #define ENABLE_TENSORRT
 #endif
 #ifndef ENABLE_OPENVINO
-/* #undef ENABLE_OPENVINO */
+#define ENABLE_OPENVINO
 #endif
 #ifndef ENABLE_RKNN
 /* #undef ENABLE_RKNN */

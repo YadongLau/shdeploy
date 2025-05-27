@@ -46,6 +46,9 @@ bool TrtBackend::GetRes(InsSegPredictiorOutput& res) {
   std::lock_guard<std::mutex> lock(mutex_);
   return trtBackend_impl_->impl_->GetRes(res);
 }
+bool TrtBackend::GetRes(OBBPredictorOutput& res) {  
+  std::lock_guard<std::mutex> lock(mutex_);
+  return trtBackend_impl_->impl_->GetRes(res); }
 bool TrtBackend::GetBatchRes(std::vector<ClsPredictorOutput>& res) {
   std::lock_guard<std::mutex> lock(mutex_);
   return trtBackend_impl_->impl_->GetBatchRes(res);

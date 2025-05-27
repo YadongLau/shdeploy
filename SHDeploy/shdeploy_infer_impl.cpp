@@ -13,6 +13,7 @@ bool SHDeployInferImpl::GetRes(ClsPredictorOutput& res) { return false; }
 bool SHDeployInferImpl::GetRes(SegPredictorOutput& res) { return false; }
 bool SHDeployInferImpl::GetRes(DetPredictorOutput& res) { return false; }
 bool SHDeployInferImpl::GetRes(InsSegPredictiorOutput& res) { return false; }
+bool SHDeployInferImpl::GetRes(OBBPredictorOutput& res) { return false; }
 bool SHDeployInferImpl::GetBatchRes(std::vector<ClsPredictorOutput>& res) {
   return false;
 }

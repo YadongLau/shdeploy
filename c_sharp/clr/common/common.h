@@ -49,6 +49,19 @@ ref struct DetInstance {
   float score;
 };
 
+public
+ref struct OBBInstance {
+  int id;
+  int x;
+  int y;
+  int w;
+  int h;
+  float score;
+  float angle;
+};
+
+
+
 // 目标检测检测输出
 public
 ref struct DetPredictorOutput {
@@ -57,6 +70,17 @@ ref struct DetPredictorOutput {
     instances = gcnew System::Collections::Generic::List<DetInstance ^>;
   }
 };
+
+
+// 旋转目标检测检测输出
+public
+ref struct OBBPredictorOutput {
+  System::Collections::Generic::List<OBBInstance ^> ^ instances;
+  OBBPredictorOutput() {
+    instances = gcnew System::Collections::Generic::List<OBBInstance ^>;
+  }
+};
+
 
 // 分割输出
 public

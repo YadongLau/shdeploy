@@ -1,7 +1,8 @@
 #ifndef SHDEPLOY_COMMON_H
 #define SHDEPLOY_COMMON_H
 #include <opencv2/opencv.hpp>
-
+#include <opencv2/core.hpp>
+#include <opencv2/core/types.hpp>
 #include "utils.h"
 
 namespace SHDeploy {
@@ -146,6 +147,15 @@ struct DetInstance {
   int w;
   int h;
 };
+struct OBBInstance{
+  int id;
+  float score;
+  int x; // center x
+  int y; // center y
+  int w; 
+  int h;
+  float angle;
+};
 struct InsSegInstance {
   int id;
   float score;
@@ -160,6 +170,9 @@ struct SegPredictorOutput {
 };
 struct DetPredictorOutput {
   std::vector<DetInstance> instances;
+};
+struct OBBPredictorOutput {
+  std::vector<OBBInstance> instances;
 };
 struct InsSegPredictiorOutput {
   std::vector<InsSegInstance> instances;

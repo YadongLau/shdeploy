@@ -36,6 +36,16 @@ void _regular_bbox(int h, int w, SHDeploy::DetPredictorOutput &res) {
     res_item.h = max(0, min(res_item.y + res_item.h, h - 1)) - res_item.y;
   }
 }
+
+void _regular_rbbox(int h, int w, SHDeploy::OBBPredictorOutput &res) {
+  for (auto &res_item : res.instances) {
+    res_item.x = max(0, min(res_item.x, w - 1));
+    res_item.y = max(0, min(res_item.y, h - 1));
+    res_item.w = max(0, min(res_item.x + res_item.w, w - 1)) - res_item.x;
+    res_item.h = max(0, min(res_item.y + res_item.h, h - 1)) - res_item.y;
+  }
+}
+
 void _regular_mask(int h, int w, SHDeploy::SegPredictorOutput &res) {
   for (auto &res_item : res.mask) {
     if (res_item.rows != h || res_item.cols != w) {
@@ -336,6 +346,127 @@ ErrorInfo SHDetPredictor::Process(array<System::Byte> ^ input, int width,
 
   return ErrorInfo::SUCCESS;
 }
+
+
+ErrorInfo SHOBBPredictor::Process(System::Drawing::Bitmap ^ input,
+                                  OBBPredictorOutput ^ % res) {
+  System::Threading::Monitor::Enter(locker_);  // 进入锁定状态
+  // 拷贝一份新的input
+  // LogInit();
+  // LOGI << "start SHDetPredictor::Process " << std::endl;
+  // LOGI << "start input_shape_list_->clear() " << std::endl;
+  input_shape_list_->clear();
+  // LOGI << "end input_shape_list_->clear() " << std::endl;
+  // LOGI << "start input_shape_list_->emplace_back :" << "h : "
+  // <<input->Height<< "," << "w:" << input->Width<<std::endl;
+  input_shape_list_->emplace_back(
+      std::pair<int, int>(input->Height, input->Width));
+  // LOGI << "end input_shape_list_->emplace_back " << std::endl;
+  // LOGI << "start res->instances->Clear " << std::endl;
+  res->instances->Clear();
+  // LOGI << "end res->instances->Clear " << std::endl;
+  // LOGI << "start BitMap2Mat " << std::endl;
+  cv::Mat dst;
+  System::Drawing::Imaging::BitmapData ^ bitmapData;
+  auto convert_status = BitMap2Mat(input, bitmapData, dst);
+  // LOGI << "end BitMap2Mat " << std::endl;
+
+  if (convert_status != ErrorInfo::SUCCESS) {
+    return convert_status;
+  }
+  SHDeploy::PredictorInput pre_input;
+  SHDeploy::OBBPredictorOutput pre_res;
+
+  pre_input.img = dst.clone();
+  // LOGI << "start Process " << std::endl;
+  try {
+    if (!predictor_ptr_->Process(pre_input)) {
+      return ErrorInfo::FAILED_MODEL_INFER;
+    }
+  } catch (const std::exception &e) {
+    // LOGE << e.what() << std::endl;
+    std::cout << e.what() << std::endl;
+    return ErrorInfo::FAILED_MODEL_INFER;
+  }
+
+  // LOGI << "end Process " << std::endl;
+  // LOGI << "start GetRes " << std::endl;
+  try {
+    if (!predictor_ptr_->GetRes(pre_res)) {
+      return ErrorInfo::FAILED_GET_RESULT;
+    }
+  } catch (const std::exception &e) {
+    std::cout << e.what() << std::endl;
+    return ErrorInfo::FAILED_MODEL_INFER;
+  }
+
+  // LOGI << "end GetRes " << std::endl;
+  // LOGI << "start _regular_bbox " << std::endl;
+  _regular_rbbox(input_shape_list_->at(0).first, input_shape_list_->at(0).second,
+                pre_res);
+  // LOGI << "end _regular_bbox " << std::endl;
+
+  // LOGI << "start loop res " << std::endl;
+  for (auto &dInstance : pre_res.instances) {
+    OBBInstance ^ det_instance = gcnew OBBInstance();
+    det_instance->id = dInstance.id;
+    det_instance->score = dInstance.score;
+    det_instance->x = dInstance.x;
+    det_instance->y = dInstance.y;
+    det_instance->w = dInstance.w;
+    det_instance->h = dInstance.h;
+    det_instance->angle = dInstance.angle;
+    res->instances->Add(det_instance);
+  }
+  // LOGI << "end loop res " << std::endl;
+  input->UnlockBits(bitmapData);
+  // LOGI << "end SHDetPredictor::Process " << std::endl;
+
+  System::Threading::Monitor::Exit(locker_);  // 退出锁定状态
+
+  return ErrorInfo::SUCCESS;
+}
+
+ErrorInfo SHOBBPredictor::Process(array<System::Byte> ^ input, int width,
+                                  int height, int channels,
+                                  OBBPredictorOutput ^ % res) {
+  input_shape_list_->clear();
+  input_shape_list_->emplace_back(std::pair<int, int>(height, width));
+  res->instances->Clear();
+  cv::Mat dst;
+  pin_ptr<Byte> pinned = &input[0];
+  Byte *input_ptr = pinned;
+  auto convert_status = Byte2Mat(input_ptr, width, height, channels, dst);
+  if (convert_status != ErrorInfo::SUCCESS) {
+    return convert_status;
+  }
+  SHDeploy::PredictorInput pre_input;
+  SHDeploy::OBBPredictorOutput pre_res;
+  pre_input.img = dst;
+  if (!predictor_ptr_->Process(pre_input)) {
+    return ErrorInfo::FAILED_MODEL_INFER;
+  }
+  if (!predictor_ptr_->GetRes(pre_res)) {
+    return ErrorInfo::FAILED_GET_RESULT;
+  }
+  _regular_rbbox(input_shape_list_->at(0).first, input_shape_list_->at(0).second,
+                pre_res);
+  for (auto &dInstance : pre_res.instances) {
+    OBBInstance ^ det_instance = gcnew OBBInstance();
+    det_instance->id = dInstance.id;
+    det_instance->score = dInstance.score;
+    det_instance->x = dInstance.x;
+    det_instance->y = dInstance.y;
+    det_instance->w = dInstance.w;
+    det_instance->h = dInstance.h;
+    det_instance->angle = dInstance.angle;
+    res->instances->Add(det_instance);
+  }
+
+  return ErrorInfo::SUCCESS;
+}
+
+
 
 ErrorInfo SHSegPredictor::Process(System::Drawing::Bitmap ^ input,
                                   SegPredictorOutput ^ % res, float threshold) {

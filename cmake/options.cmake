@@ -1,7 +1,7 @@
 # Build options
 option(ENABLE_GPU "Enable CUDA support" ON)
 option(ENABLE_TENSORRT "Enable TensorRT backend" ON)
-option(ENABLE_OPENVINO "Enable OpenVINO backend" OFF)
+option(ENABLE_OPENVINO "Enable OpenVINO backend" ON)
 option(ENABLE_ENCRYPTION "Enable encryption support" ON)
 option(ENABLE_LIB "Build as shared library" ON)
 option(ENABLE_EXEC "Build as executable" ON)

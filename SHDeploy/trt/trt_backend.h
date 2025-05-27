@@ -17,6 +17,7 @@ class TrtBackend : public SHDeployInferImpl {
   bool GetRes(SegPredictorOutput& res);
   bool GetRes(DetPredictorOutput& res);
   bool GetRes(InsSegPredictiorOutput& res);
+  bool GetRes(OBBPredictorOutput& res);
   bool GetBatchRes(std::vector<ClsPredictorOutput>& res);
   bool GetBatchRes(std::vector<SegPredictorOutput>& res);
   bool GetBatchRes(std::vector<DetPredictorOutput>& res);

@@ -36,10 +36,10 @@ OVTensor::OVTensor(const std::string& name, const ov::PartialShape& shape,
     shape_[i] = dim.get_length();
   }
   tensor_.SetName(name);
-  tensor_.SetData(shape_, OVType2DataType(dtype), Device::CPU);
+  tensor_.SetData(shape_, OVType2DataType(dtype), LayoutType::BCHW , Device::CPU);
 }
 
-void OVTensor::Reshape(const std::vector<int64_t>& shape) {
+void OVTensor::Reshape(const std::vector<size_t>& shape) {
   tensor_.Reshape(shape);
 }
 
@@ -53,7 +53,7 @@ ov::element::Type OVTensor::GetDtype() { return dtype_; }
 
 std::string OVTensor::GetName() { return tensor_.GetName(); }
 
-std::vector<int64_t> OVTensor::GetShape() { return shape_; }
+std::vector<size_t> OVTensor::GetShape() { return shape_; }
 
 ov::PartialShape OVTensor::GetGetPartialShape() { return partial_shape_; }
 

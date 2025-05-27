@@ -144,6 +144,7 @@ bool SHDeployInfer::GetRes(DetPredictorOutput& res) {
 bool SHDeployInfer::GetRes(InsSegPredictiorOutput& res) {
   return HandleException([&]() { return impl_ptr_->impl_->GetRes(res); });
 }
+bool SHDeployInfer::GetRes(OBBPredictorOutput& res) {  return HandleException([&]() { return impl_ptr_->impl_->GetRes(res); }); }
 bool SHDeployInfer::GetBatchRes(std::vector<ClsPredictorOutput>& res) {
   return HandleException([&]() { return impl_ptr_->impl_->GetBatchRes(res); });
 }

@@ -21,13 +21,13 @@ class OVTensor {
   OVTensor() {};
   OVTensor(const std::string& name, const ov::PartialShape& shape,
            const ov::element::Type& dtype);
-  void Reshape(const std::vector<int64_t>& shape);
+  void Reshape(const std::vector<size_t>& shape);
   void* HostData();
   int GetEleNum();
   int GetNbytes();
   ov::element::Type GetDtype();
   std::string GetName();
-  std::vector<int64_t> GetShape();
+  std::vector<size_t> GetShape();
   ov::PartialShape GetGetPartialShape();
   std::string String();
   ~OVTensor() {};
@@ -36,7 +36,7 @@ class OVTensor {
 
  private:
   SHDTensor tensor_;
-  std::vector<int64_t> shape_;
+  std::vector<size_t> shape_;
   ov::PartialShape partial_shape_;
   ov::element::Type dtype_;
 };

@@ -49,20 +49,20 @@ SHDTensor::SHDTensor() = default;
 
 SHDTensor::~SHDTensor() { Free(); }
 
-void SHDTensor::SetData(const std::vector<size_t> &tensor_shape,
-                        const DataType &data_type, const LayoutType &layout, const Device &device) {
-  layout_ = layout;
-  SetExternalData(tensor_shape, data_type, device);
-}
+// void SHDTensor::SetData(const std::vector<size_t> &tensor_shape,
+//                         const DataType &data_type, const LayoutType &layout, const Device &device) {
+//   layout_ = layout;
+//   SetExternalData(tensor_shape, data_type, device);
+// }
 
-void SHDTensor::CopyFromMat(const cv::Mat &mat, const Device &device) {
-  std::vector<size_t> shape = {1, static_cast<size_t>(mat.rows), static_cast<size_t>(mat.cols), static_cast<size_t>(mat.channels())};
-  layout_ = LayoutType::BHWC;
-  SetExternalData(shape,MatDepthToDataType(mat.depth()), device);
-  SHDeploy::Memcpy<Device::CPU>()(host_data_ptr_, mat.data, Nbytes());
-}
+// void SHDTensor::CopyFromMat(const cv::Mat &mat, const Device &device) {
+//   std::vector<size_t> shape = {1, static_cast<size_t>(mat.rows), static_cast<size_t>(mat.cols), static_cast<size_t>(mat.channels())};
+//   layout_ = LayoutType::BHWC;
+//   SetExternalData(shape,MatDepthToDataType(mat.depth()), device);
+//   SHDeploy::Memcpy<Device::CPU>()(host_data_ptr_, mat.data, Nbytes());
+// }
 
-#ifdef ENABLE_GPU
+// #ifdef ENABLE_GPU
 
 void SHDTensor::SetData(const std::vector<size_t> &tensor_shape,
                         const DataType &data_type, const LayoutType &layout, const Device &device,
@@ -92,7 +92,7 @@ void SHDTensor::CopyFromMat(const cv::Mat &mat, const Device &device,
   }
 #endif
 }
-#endif
+// #endif
 void SHDTensor::Reshape(const std::vector<size_t> &tensor_shape) {
   host_shape_.assign(tensor_shape.begin(), tensor_shape.end());
   if (device_ == Device::CUDA) {

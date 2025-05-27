@@ -46,6 +46,10 @@ bool OVBackend::GetRes(InsSegPredictiorOutput& res) {
   std::lock_guard<std::mutex> lock(mutex_);
   return ovBackend_impl_->impl_->GetRes(res);
 }
+bool OVBackend::GetRes(OBBPredictorOutput& res) { 
+  std::lock_guard<std::mutex> lock(mutex_);
+  return ovBackend_impl_->impl_->GetRes(res);
+}
 bool OVBackend::GetBatchRes(std::vector<ClsPredictorOutput>& res) {
   std::lock_guard<std::mutex> lock(mutex_);
   return ovBackend_impl_->impl_->GetBatchRes(res);

@@ -140,11 +140,11 @@ class SHDTensor {
  public:
   SHDTensor();
   ~SHDTensor();
-  void SetData(const std::vector<size_t> &tensor_shape,
-               const DataType &data_type, const LayoutType &layout, const Device &device = Device::CPU);
-  void CopyFromMat(const cv::Mat &mat, const Device &device = Device::CPU);
+  // void SetData(const std::vector<size_t> &tensor_shape,
+  //              const DataType &data_type, const LayoutType &layout, const Device &device = Device::CPU);
+  // void CopyFromMat(const cv::Mat &mat, const Device &device = Device::CPU);
   void Reshape(const std::vector<size_t> &tensor_shape);
-#ifdef ENABLE_GPU
+// #ifdef ENABLE_GPU
   void SetData(const std::vector<size_t> &tensor_shape,
                const DataType &data_type, const LayoutType &layout, const Device &device,
                bool pinned_memory = true, int device_id = -1);
@@ -152,7 +152,7 @@ class SHDTensor {
                       bool pinned_memory = true,cudaStream_t stream = nullptr, int device_id = -1);
   void To(const Device &device, cudaStream_t stream = nullptr,
           int device_id = -1);
-#endif
+// #endif
   Device GetDevice() const;
   std::vector<size_t> Shape() const;
   size_t Height() const;

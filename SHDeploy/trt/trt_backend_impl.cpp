@@ -225,6 +225,10 @@ bool TrtBackendImpl::GetRes(DetPredictorOutput& res) { return false; }
 
 bool TrtBackendImpl::GetRes(InsSegPredictiorOutput& res) { return false; }
 
+bool TrtBackendImpl::GetRes(OBBPredictorOutput& res) {
+  return false;
+}
+
 bool TrtBackendImpl::GetBatchRes(std::vector<ClsPredictorOutput>& res) {
   return false;
 }

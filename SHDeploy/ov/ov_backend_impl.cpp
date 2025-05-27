@@ -125,6 +125,8 @@ bool OVBackendImpl::GetRes(DetPredictorOutput& res) { return false; }
 
 bool OVBackendImpl::GetRes(InsSegPredictiorOutput& res) { return false; }
 
+bool OVBackendImpl::GetRes(OBBPredictorOutput& res) { return false; }
+
 bool OVBackendImpl::GetBatchRes(std::vector<ClsPredictorOutput>& res) {
   return false;
 }
