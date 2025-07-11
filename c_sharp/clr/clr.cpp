@@ -30,19 +30,19 @@ namespace SHDeployCS {
 // }
 void _regular_bbox(int h, int w, SHDeploy::DetPredictorOutput &res) {
   for (auto &res_item : res.instances) {
-    res_item.x = max(0, min(res_item.x, w - 1));
-    res_item.y = max(0, min(res_item.y, h - 1));
-    res_item.w = max(0, min(res_item.x + res_item.w, w - 1)) - res_item.x;
-    res_item.h = max(0, min(res_item.y + res_item.h, h - 1)) - res_item.y;
+    res_item.x = std::max(0, std::min(res_item.x, w - 1));
+    res_item.y = std::max(0, std::min(res_item.y, h - 1));
+    res_item.w = std::max(0, std::min(res_item.x + res_item.w, w - 1)) - res_item.x;
+    res_item.h = std::max(0, std::min(res_item.y + res_item.h, h - 1)) - res_item.y;
   }
 }
 
 void _regular_rbbox(int h, int w, SHDeploy::OBBPredictorOutput &res) {
   for (auto &res_item : res.instances) {
-    res_item.x = max(0, min(res_item.x, w - 1));
-    res_item.y = max(0, min(res_item.y, h - 1));
-    res_item.w = max(0, min(res_item.x + res_item.w, w - 1)) - res_item.x;
-    res_item.h = max(0, min(res_item.y + res_item.h, h - 1)) - res_item.y;
+    res_item.x = std::max(0, std::min(res_item.x, w - 1));
+    res_item.y = std::max(0, std::min(res_item.y, h - 1));
+    res_item.w = std::max(0, std::min(res_item.x + res_item.w, w - 1)) - res_item.x;
+    res_item.h = std::max(0, std::min(res_item.y + res_item.h, h - 1)) - res_item.y;
   }
 }
 
@@ -54,127 +54,127 @@ void _regular_mask(int h, int w, SHDeploy::SegPredictorOutput &res) {
   }
 }
 
-ErrorInfo BitMap2Mat(System::Drawing::Bitmap ^ image,
-                     System::Drawing::Imaging::BitmapData ^ % bitmapData,
-                     cv::Mat &output) {
-  try {
-    if (image == nullptr) {
-      return ErrorInfo::FAILED_DATA_NULL;
-    }
+// ErrorInfo BitMap2Mat(System::Drawing::Bitmap ^ image,
+//                      System::Drawing::Imaging::BitmapData ^ % bitmapData,
+//                      cv::Mat &output) {
+//   try {
+//     if (image == nullptr) {
+//       return ErrorInfo::FAILED_DATA_NULL;
+//     }
 
-    int imgH = image->Height;
-    int imgW = image->Width;
+//     int imgH = image->Height;
+//     int imgW = image->Width;
 
-    int channel = 3;
-    int imgtype = 0;
-    // LOGI << "imgH: " << imgH << " imgW: " << imgW << " channel: " << channel
-    // << std::endl;
-    if (image->PixelFormat ==
-        System::Drawing::Imaging::PixelFormat::Format8bppIndexed) {
-      channel = 1;
-      imgtype = CV_8UC1;
-    } else if (image->PixelFormat ==
-               System::Drawing::Imaging::PixelFormat::Format24bppRgb) {
-      channel = 3;
-      imgtype = CV_8UC3;
-    } else if (image->PixelFormat ==
-               System::Drawing::Imaging::PixelFormat::Format32bppArgb) {
-      channel = 4;
-      imgtype = CV_8UC4;
-    } else if (image->PixelFormat ==
-               System::Drawing::Imaging::PixelFormat::Format32bppRgb) {
-      channel = 3;
-      imgtype = CV_8UC3;
-    } else {
-      return ErrorInfo::FAILED_DATA_FORMAT;
-    }
+//     int channel = 3;
+//     int imgtype = 0;
+//     // LOGI << "imgH: " << imgH << " imgW: " << imgW << " channel: " << channel
+//     // << std::endl;
+//     if (image->PixelFormat ==
+//         System::Drawing::Imaging::PixelFormat::Format8bppIndexed) {
+//       channel = 1;
+//       imgtype = CV_8UC1;
+//     } else if (image->PixelFormat ==
+//                System::Drawing::Imaging::PixelFormat::Format24bppRgb) {
+//       channel = 3;
+//       imgtype = CV_8UC3;
+//     } else if (image->PixelFormat ==
+//                System::Drawing::Imaging::PixelFormat::Format32bppArgb) {
+//       channel = 4;
+//       imgtype = CV_8UC4;
+//     } else if (image->PixelFormat ==
+//                System::Drawing::Imaging::PixelFormat::Format32bppRgb) {
+//       channel = 3;
+//       imgtype = CV_8UC3;
+//     } else {
+//       return ErrorInfo::FAILED_DATA_FORMAT;
+//     }
 
-    bitmapData = image->LockBits(
-        System::Drawing::Rectangle(0, 0, imgW, imgH),
-        System::Drawing::Imaging::ImageLockMode::ReadWrite, image->PixelFormat);
-    int actualwidth = imgW * channel;
-    int offset = bitmapData->Stride - actualwidth;
+//     bitmapData = image->LockBits(
+//         System::Drawing::Rectangle(0, 0, imgW, imgH),
+//         System::Drawing::Imaging::ImageLockMode::ReadWrite, image->PixelFormat);
+//     int actualwidth = imgW * channel;
+//     int offset = bitmapData->Stride - actualwidth;
 
-    int posScan = 0, posReal = 0;
+//     int posScan = 0, posReal = 0;
 
-    if (0 != offset) {
-      int step = ((imgW * channel * 8 + 31) / 32) * 4;
-      output = cv::Mat(imgH, imgW, imgtype, (void *)(bitmapData->Scan0), step);
-    } else {
-      output = cv::Mat(imgH, imgW, imgtype, (void *)(bitmapData->Scan0));
-    }
-    return ErrorInfo::SUCCESS;
+//     if (0 != offset) {
+//       int step = ((imgW * channel * 8 + 31) / 32) * 4;
+//       output = cv::Mat(imgH, imgW, imgtype, (void *)(bitmapData->Scan0), step);
+//     } else {
+//       output = cv::Mat(imgH, imgW, imgtype, (void *)(bitmapData->Scan0));
+//     }
+//     return ErrorInfo::SUCCESS;
 
-  } catch (const std::exception &e) {
-    return ErrorInfo::FAILED_DATA_FORMAT;
-  }
-}
+//   } catch (const std::exception &e) {
+//     return ErrorInfo::FAILED_DATA_FORMAT;
+//   }
+// }
 
-ErrorInfo Byte2Mat(byte *input, int w, int h, int ch, cv::Mat &output) {
-  int n_bytes = w * h * ch;
-  if (input == nullptr) {
-    return ErrorInfo::FAILED_DATA_NULL;
-  }
-  switch (ch) {
-    case 1: {
-      output = cv::Mat(h, w, CV_8UC1, input);
-      break;
-    }
-    case 3: {
-      output = cv::Mat(h, w, CV_8UC3, input);
-      break;
-    }
-    case 4: {
-      output = cv::Mat(h, w, CV_8UC4, input);
-      break;
-    }
-    default: {
-      return ErrorInfo::FAILED_DATA_FORMAT;
-    }
-  }
-  return ErrorInfo::SUCCESS;
-}
+// ErrorInfo Byte2Mat(byte *input, int w, int h, int ch, cv::Mat &output) {
+//   int n_bytes = w * h * ch;
+//   if (input == nullptr) {
+//     return ErrorInfo::FAILED_DATA_NULL;
+//   }
+//   switch (ch) {
+//     case 1: {
+//       output = cv::Mat(h, w, CV_8UC1, input);
+//       break;
+//     }
+//     case 3: {
+//       output = cv::Mat(h, w, CV_8UC3, input);
+//       break;
+//     }
+//     case 4: {
+//       output = cv::Mat(h, w, CV_8UC4, input);
+//       break;
+//     }
+//     default: {
+//       return ErrorInfo::FAILED_DATA_FORMAT;
+//     }
+//   }
+//   return ErrorInfo::SUCCESS;
+// }
 
-ErrorInfo Mat2Bitmap(cv::Mat image, System::Drawing::Bitmap ^ % output) {
-  if (image.empty()) {
-    return ErrorInfo::FAILED_GET_RESULT;
-  }
-  cv::Mat temp;
-  int height = image.rows;
-  int width = image.cols;
-  if ((width % 4) != 0) {
-    width = (width / 4 + 1) * 4;
-    temp = cv::Mat::zeros(image.rows, width, image.type());
-    cv::Rect roi = cv::Rect(0, 0, image.cols, image.rows);
-    image.copyTo(temp(roi));
-  } else {
-    temp = image.clone();
-  }
+// ErrorInfo Mat2Bitmap(cv::Mat image, System::Drawing::Bitmap ^ % output) {
+//   if (image.empty()) {
+//     return ErrorInfo::FAILED_GET_RESULT;
+//   }
+//   cv::Mat temp;
+//   int height = image.rows;
+//   int width = image.cols;
+//   if ((width % 4) != 0) {
+//     width = (width / 4 + 1) * 4;
+//     temp = cv::Mat::zeros(image.rows, width, image.type());
+//     cv::Rect roi = cv::Rect(0, 0, image.cols, image.rows);
+//     image.copyTo(temp(roi));
+//   } else {
+//     temp = image.clone();
+//   }
 
-  if (image.type() == CV_8UC1) {
-    // cv::cvtColor(temp, temp, cv::COLOR_GRAY2BGR);
-    output = gcnew System::Drawing::Bitmap(
-        temp.cols, temp.rows,
-        System::Drawing::Imaging::PixelFormat::Format8bppIndexed);
-  } else if (image.type() == CV_8UC3) {
-    // cv::cvtColor(temp, temp, cv::COLOR_BGR2RGB);
-    output = gcnew System::Drawing::Bitmap(
-        temp.cols, temp.rows,
-        System::Drawing::Imaging::PixelFormat::Format24bppRgb);
-  }
+//   if (image.type() == CV_8UC1) {
+//     // cv::cvtColor(temp, temp, cv::COLOR_GRAY2BGR);
+//     output = gcnew System::Drawing::Bitmap(
+//         temp.cols, temp.rows,
+//         System::Drawing::Imaging::PixelFormat::Format8bppIndexed);
+//   } else if (image.type() == CV_8UC3) {
+//     // cv::cvtColor(temp, temp, cv::COLOR_BGR2RGB);
+//     output = gcnew System::Drawing::Bitmap(
+//         temp.cols, temp.rows,
+//         System::Drawing::Imaging::PixelFormat::Format24bppRgb);
+//   }
 
-  System::Drawing::Imaging::BitmapData ^ bmpData = output->LockBits(
-      System::Drawing::Rectangle(0, 0, width, height),
-      System::Drawing::Imaging::ImageLockMode::ReadWrite, output->PixelFormat);
+//   System::Drawing::Imaging::BitmapData ^ bmpData = output->LockBits(
+//       System::Drawing::Rectangle(0, 0, width, height),
+//       System::Drawing::Imaging::ImageLockMode::ReadWrite, output->PixelFormat);
 
-  memcpy((char *)bmpData->Scan0.ToPointer(), temp.data,
-         temp.rows * temp.cols * temp.channels());
-  temp.release();
-  temp.deallocate();
+//   memcpy((char *)bmpData->Scan0.ToPointer(), temp.data,
+//          temp.rows * temp.cols * temp.channels());
+//   temp.release();
+//   temp.deallocate();
 
-  output->UnlockBits(bmpData);
-  return ErrorInfo::SUCCESS;
-}
+//   output->UnlockBits(bmpData);
+//   return ErrorInfo::SUCCESS;
+// }
 
 // ErrorInfo SHBasePredictor::SetLogPath(System::String ^ log_path) {
 //   return ErrorInfo();
@@ -706,6 +706,21 @@ ErrorInfo SHBasePredictor::Setup(PredictorConfig ^ config) {
   if (!predictor_ptr_->SetUp(model_dir, device)) {
     return ErrorInfo::FAILED_LOAD_MODEL;
   }
+  return ErrorInfo::SUCCESS;
+}
+
+ErrorInfo SHDecryptor::DecryptFromFile(System::String ^ input,
+                               array<System::Byte> ^% output) {
+  std::string input_str = marshal_as<std::string>(input);
+  std::string decrypted_str = SHDeploy::encryption::DecryptFromFile(input_str);
+  
+  // 创建托管字节数组并复制解密后的数据
+  output = gcnew array<System::Byte>(decrypted_str.size());
+  if (decrypted_str.size() > 0) {
+    pin_ptr<System::Byte> pin = &output[0];
+    memcpy(pin, decrypted_str.c_str(), decrypted_str.size());
+  }
+  
   return ErrorInfo::SUCCESS;
 }
 

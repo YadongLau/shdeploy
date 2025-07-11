@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <windows.h>
+#include "SHDeploy/shdeploy_infer.h"
 
 #include <iostream>
 
@@ -24,6 +25,15 @@ enum class ErrorInfo {
 };
 public
 enum class HWDevice { NVIDIA_GPU, INTEL_CPU };
+
+ErrorInfo BitMap2Mat(System::Drawing::Bitmap ^ image,
+  System::Drawing::Imaging::BitmapData ^ % bitmapData,
+  cv::Mat &output);
+
+ErrorInfo Byte2Mat(byte *input, int w, int h, int ch, cv::Mat &output);
+
+
+ErrorInfo Mat2Bitmap(cv::Mat image, System::Drawing::Bitmap ^ % output);
 
 // 配置参数
 public
@@ -81,6 +91,19 @@ ref struct OBBPredictorOutput {
   }
 };
 
+public
+ref struct SegInstance {
+  int id;
+  int area;
+  System::Collections::Generic::List<System::Drawing::Point > ^ points;
+  System::Collections::Generic::List<System::Drawing::Point > ^ bbrect;
+
+  SegInstance() {
+    points = gcnew System::Collections::Generic::List<System::Drawing::Point >;
+    bbrect = gcnew System::Collections::Generic::List<System::Drawing::Point >;
+  }
+};
+
 
 // 分割输出
 public
@@ -89,6 +112,7 @@ ref struct SegPredictorOutput {
   SegPredictorOutput() {
     mask = gcnew System::Collections::Generic::List<System::Drawing::Bitmap ^>;
   }
+  ErrorInfo GetInstance(System::Collections::Generic::List<System::Collections::Generic::List<SegInstance^> ^> ^% instances);
 };
 
 public

@@ -1,6 +1,7 @@
 #ifndef CLR_H
 #define CLR_H
-#include "SHDeploy/shdeploy_infer.h"
+#include "SHDeploy/common/encryption/include/encrypt.h"
+#include "SHDeploy/common/encryption/include/decrypt.h"
 #include "common/common.h"
 namespace SHDeployCS {
 
@@ -80,6 +81,14 @@ ref class SHInsSegPredictor : public SHBasePredictor {
                     int channels, InsSegPredictorOutput ^ % res,
                     float threshold);
 };
+
+public
+ref class SHDecryptor {
+ public:
+  ErrorInfo DecryptFromFile(System::String ^ input,
+                               array<System::Byte> ^% output);
+};
+
 }  // namespace SHDeployCS
 
 #endif  // CLR_H

@@ -165,8 +165,17 @@ struct InsSegInstance {
   int h;
   cv::Mat mask;
 };
+struct SegInstance {
+  using BBRect = cv::Point2f[4];
+  int id;
+  float score = 0.f;
+  BBRect bbrect;
+  std::vector<cv::Point> points;
+};
+
 struct SegPredictorOutput {
   std::vector<cv::Mat> mask;
+  void GetInstance(std::vector<SegInstance>& instances);
 };
 struct DetPredictorOutput {
   std::vector<DetInstance> instances;
