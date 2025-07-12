@@ -12,12 +12,12 @@ message(${PROJECT_SOURCE_DIR})
 set(LIB_ALL "")
 set(SRC_ALL "")
 include_directories(${PROJECT_SOURCE_DIR}/clr)
-include_directories(D:/workspace/project/shdeploy)
+include_directories(D:/workspace/Deploy/shdeploy)
 file(GLOB_RECURSE SRC_ALL "${PROJECT_SOURCE_DIR}/clr/*.cpp")
 
-list(APPEND LIB_ALL "D:/workspace/project/shdeploy/build/Release/SHDeploy.lib")
+list(APPEND LIB_ALL "D:/workspace/Deploy/shdeploy/out/build/Visual Studio Community 2019 Release - x86_amd64/Release/SHDeploy.lib")
 
-set(OpenCV_DIR "D:/workspace/env/OpenCV480/Release/lib")
+set(OpenCV_DIR "D:/workspace/env/opencv480/build/x64/vc16/lib")
 find_package(OpenCV REQUIRED)
 
 
