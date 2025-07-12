@@ -3,7 +3,7 @@
 find_package(spdlog CONFIG REQUIRED)
 find_package(yaml-cpp CONFIG REQUIRED)
 find_package(OpenMP REQUIRED)
-set(OpenCV_DIR D:/workspace/env/OpenCV480/Release/lib)
+set(OpenCV_DIR D:/workspace/env/opencv480/build/x64/vc16/lib)
 message(STATUS "OpenCV_DIR: ${OpenCV_DIR}")
 find_package(OpenCV REQUIRED)
 

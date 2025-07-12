@@ -56,7 +56,7 @@ void test_det(const SHDeploy::HWDevice& deivce) {
     std::cout << "test_det" << std::endl;
     SHDeploy::SHDeployInfer infer = SHDeploy::SHDeployInfer();
     std::string model_dir = MODEL_DIR + FILE_SEPARATOR + "det";
-    std::string img_path = model_dir + FILE_SEPARATOR + "test.bmp";
+    std::string img_path = model_dir + FILE_SEPARATOR + "test.jpg";
     SHDeploy::PredictorInput input;
     SHDeploy::DetPredictorOutput res;
     infer.SetUp(model_dir, deivce);
@@ -249,8 +249,9 @@ int main() {
       std::cout << "#############nvidia gpu#############" << std::endl;
     }
     // test_cls(device);
+    test_det(device);
     // test_seg_dir(device);
-    test_obb(device);
+    // test_obb(device);
     getchar();
   }
 }

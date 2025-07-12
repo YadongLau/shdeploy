@@ -7,7 +7,7 @@ include(cmake/options.cmake)
 # Version info
 set(VERSIONINFO_RC "${PROJECT_SOURCE_DIR}/VersionInfo.rc")
 configure_file("${PROJECT_SOURCE_DIR}/VersionInfo.rc.in" "${VERSIONINFO_RC}")
-set(CMAKE_TOOLCHAIN_FILE /home/workspace/env/vcpkg/scripts/buildsystems/vcpkg.cmake)
+set(CMAKE_TOOLCHAIN_FILE D:/workspace/env/vcpkg/scripts/buildsystems)
 
 # Common dependencies and settings
 include(cmake/common.cmake)
