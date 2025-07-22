@@ -12,11 +12,19 @@ void SegPredictorOutput::GetInstance(std::vector<SegInstance>& instances) {
           cv::RotatedRect rect = cv::minAreaRect(contours[v]);
           rect.points(instance.bbrect);
           instance.id = i;
+          if(i == 0)
+          {
+            instance.label = "background";
+          }
+          else
+          {
+            instance.label = label[i-1];
+          }
           instances.push_back(instance);
           for(int c_idx = 0; c_idx < contours[v].size(); c_idx++) {
             instance.points.push_back(contours[v][c_idx]);
           }
-        }
+      }
     }
   }
 

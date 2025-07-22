@@ -492,6 +492,13 @@ ErrorInfo SHSegPredictor::Process(System::Drawing::Bitmap ^ input,
   }
   _regular_mask(input_shape_list_->at(0).first, input_shape_list_->at(0).second,
                 pre_res);
+  
+  res->labels->Clear();
+  for(const auto& l : pre_res.label)
+  {
+    res->labels->Add(gcnew String(l.c_str()));
+  }
+
   for (int i = 0; i < pre_res.mask.size(); i++) {
     System::Drawing::Bitmap ^ temp_mask;
     Mat2Bitmap(pre_res.mask[i], temp_mask);

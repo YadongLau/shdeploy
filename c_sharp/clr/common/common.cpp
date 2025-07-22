@@ -143,6 +143,16 @@ ErrorInfo SegPredictorOutput::GetInstance(
             SegInstance ^ seg_instance = gcnew SegInstance();
             std::vector<cv::Point2f> pts;
             seg_instance->id = i;
+            if (labels != nullptr && labels->Count == mask->Count-1) {
+              if (i == 0) {
+                seg_instance->label = "background";
+              } else {
+                seg_instance->label = labels[i-1];
+              }
+            }
+            else{
+              seg_instance->label = "";
+            }
             cv::RotatedRect rect = cv::minAreaRect(contours[v]);
             rect.points(pts);
             for(auto const &pts_item : pts){

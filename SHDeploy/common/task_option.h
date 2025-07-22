@@ -61,10 +61,16 @@ struct ClsOption {
 struct SegOption {
   int class_num;
   float threshold = 0.5f;
+  std::vector<std::string> label;
   std::string String() {
     std::string str = "";
     str += "class_num: " + std::to_string(class_num) + "\n";
     str += "threshold: " + std::to_string(threshold) + "\n";
+    str += "label: ";
+    for (auto label : label) {
+      str += label + " ";
+    }
+    str += "\n";
     return str;
   }
 };

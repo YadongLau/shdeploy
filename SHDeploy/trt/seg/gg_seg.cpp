@@ -44,7 +44,8 @@ bool TrtGGSeg::GetRes(SegPredictorOutput& res) {
   int det_h = output_tensors_[0].GetDims().d[2];
   int ori_w = input_shape_list_[0].second;
   int ori_h = input_shape_list_[0].first;
-  res.mask.resize(class_num);
+  res.mask.resize(class_num);   
+  res.label = config_.opt.task_opt.label;
   cv::Mat mask = cv::Mat(det_h, det_w, CV_32SC1, h_out1);
   UnBorderBox(mask, mask, ratio_);
   for (int c = 0; c < class_num; c++) {
