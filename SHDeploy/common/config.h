@@ -27,7 +27,7 @@
 #define ENABLE_TENSORRT
 #endif
 #ifndef ENABLE_OPENVINO
-#define ENABLE_OPENVINO
+/* #undef ENABLE_OPENVINO */
 #endif
 #ifndef ENABLE_RKNN
 /* #undef ENABLE_RKNN */
@@ -41,7 +41,7 @@
 #endif
 
 #ifndef ENABLE_PYTHON
-#define ENABLE_PYTHON
+/* #undef ENABLE_PYTHON */
 #endif
 
 #endif

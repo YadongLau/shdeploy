@@ -492,6 +492,20 @@ ErrorInfo SHSegPredictor::Process(System::Drawing::Bitmap ^ input,
   }
   _regular_mask(input_shape_list_->at(0).first, input_shape_list_->at(0).second,
                 pre_res);
+  
+  res->labels->Clear();
+  for(const auto& l : pre_res.label)
+  {
+    // 1. 将 std::string (UTF-8) 转为 byte[]
+    array<System::Byte>^ bytes = gcnew array<System::Byte>(l.length());
+    System::Runtime::InteropServices::Marshal::Copy(
+        IntPtr((void*)l.c_str()), bytes, 0, l.length());
+
+    // 2. 用 UTF8Encoding 解码 byte[]
+    System::Text::Encoding^ utf8 = System::Text::Encoding::UTF8;
+    res->labels->Add(utf8->GetString(bytes));
+  }
+
   for (int i = 0; i < pre_res.mask.size(); i++) {
     System::Drawing::Bitmap ^ temp_mask;
     Mat2Bitmap(pre_res.mask[i], temp_mask);
@@ -528,6 +542,20 @@ ErrorInfo SHSegPredictor::Process(array<System::Byte> ^ input, int width,
   }
   _regular_mask(input_shape_list_->at(0).first, input_shape_list_->at(0).second,
                 pre_res);
+  // === add output label ===
+  res->labels->Clear();
+  for(const auto& l : pre_res.label)
+  {
+    // std::string (UTF-8) to byte[]
+    array<System::Byte>^ bytes = gcnew array<System::Byte>(l.length());
+    System::Runtime::InteropServices::Marshal::Copy(
+        IntPtr((void*)l.c_str()), bytes, 0, l.length());
+
+    // UTF8Encoding decode byte[]
+    System::Text::Encoding^ utf8 = System::Text::Encoding::UTF8;
+    res->labels->Add(utf8->GetString(bytes));
+  }
+  // =======================
   for (int i = 0; i < pre_res.mask.size(); i++) {
     System::Drawing::Bitmap ^ temp_mask;
     Mat2Bitmap(pre_res.mask[i], temp_mask);

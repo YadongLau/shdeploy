@@ -22,10 +22,13 @@ void SegYamlParser::Parse() {
   const YAML::Node& model_node = GetConfig()["model"];
   SHDASSERT(model_node["class_num"],
             "Missing 'model: class_num' configuration");
+  SHDASSERT(model_node["labels"],
+            "Missing 'model: labels' configuration");
   SHDASSERT(model_node["threshold"],
             "Missing 'model: threshold' configuration");
   task_opt.class_num = model_node["class_num"].as<int>();
   task_opt.threshold = model_node["threshold"].as<float>();
+  task_opt.label = model_node["labels"].as<std::vector<std::string>>();
 };
 void DetYamlParser::Parse() {
   ParseInputOption();

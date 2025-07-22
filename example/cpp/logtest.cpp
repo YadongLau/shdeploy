@@ -21,7 +21,7 @@
 #define FILE_SEPARATOR "/"
 #endif
 
-const std::string MODEL_DIR = "test_model";
+const std::string MODEL_DIR = "D:\\workspace\\model";
 
 void test_cls(const SHDeploy::HWDevice& deivce) {
   try {
@@ -158,7 +158,7 @@ void test_seg(const SHDeploy::HWDevice& deivce) {
       infer.Process(input);
       infer.GetRes(res);
     }
-    int infer_num = 100;
+    int infer_num = 10;
     TIMERSTART(infer);
 
     for (int i = 0; i < infer_num; ++i) {
@@ -181,6 +181,28 @@ void test_seg(const SHDeploy::HWDevice& deivce) {
     cv::cvtColor(res_mask, res_mask_3c, cv::COLOR_GRAY2BGR);
     cv::addWeighted(res_img, 0.5, res_mask_3c, 0.5, 0, res_img);
     cv::imwrite(model_dir + "/" + "seg_res.jpg", res_img);
+
+    std::cout << "label size: " << res.label.size() << std::endl;
+    for(auto& label : res.label)
+    {
+      std::cout << "label: " << label << std::endl;
+    }
+
+    // 新增：输出分割实例的label和坐标
+    std::cout << "mask size: " << res.mask.size() << ", label size: " << res.label.size() << std::endl;
+
+    
+
+    std::vector<SHDeploy::SegInstance> instances;
+    res.GetInstance(instances);
+    std::cout << "Seg instances found: " << instances.size() << std::endl;
+    for (const auto& inst : instances) {
+        std::cout << "Label: " << inst.label << "  Rect: ";
+        for (int i = 0; i < 4; ++i) {
+            std::cout << "(" << inst.bbrect[i].x << ", " << inst.bbrect[i].y << ") ";
+        }
+        std::cout << std::endl;
+    }
   } catch (const std::exception& e) {
     std::cerr << "error : " << e.what() << '\n';
   }
@@ -249,9 +271,10 @@ int main() {
       std::cout << "#############nvidia gpu#############" << std::endl;
     }
     // test_cls(device);
-    test_det(device);
+    //test_det(device);
+    test_seg(device);
     // test_seg_dir(device);
     // test_obb(device);
-    getchar();
+    // getchar();
   }
 }

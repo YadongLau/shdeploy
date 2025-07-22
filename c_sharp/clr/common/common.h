@@ -97,10 +97,12 @@ ref struct SegInstance {
   int area;
   System::Collections::Generic::List<System::Drawing::Point > ^ points;
   System::Collections::Generic::List<System::Drawing::Point > ^ bbrect;
+  System::String ^ label;
 
   SegInstance() {
     points = gcnew System::Collections::Generic::List<System::Drawing::Point >;
     bbrect = gcnew System::Collections::Generic::List<System::Drawing::Point >;
+    label = "";
   }
 };
 
@@ -109,8 +111,10 @@ ref struct SegInstance {
 public
 ref struct SegPredictorOutput {
   System::Collections::Generic::List<System::Drawing::Bitmap ^> ^ mask;
+  System::Collections::Generic::List<System::String ^> ^ labels;
   SegPredictorOutput() {
     mask = gcnew System::Collections::Generic::List<System::Drawing::Bitmap ^>;
+    labels = gcnew System::Collections::Generic::List<System::String ^>;
   }
   ErrorInfo GetInstance(System::Collections::Generic::List<System::Collections::Generic::List<SegInstance^> ^> ^% instances);
 };
