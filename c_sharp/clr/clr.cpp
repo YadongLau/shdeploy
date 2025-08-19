@@ -496,7 +496,6 @@ ErrorInfo SHSegPredictor::Process(System::Drawing::Bitmap ^ input,
   res->labels->Clear();
   for(const auto& l : pre_res.label)
   {
-<<<<<<< HEAD
     // 1. 将 std::string (UTF-8) 转为 byte[]
     array<System::Byte>^ bytes = gcnew array<System::Byte>(l.length());
     System::Runtime::InteropServices::Marshal::Copy(
@@ -505,9 +504,6 @@ ErrorInfo SHSegPredictor::Process(System::Drawing::Bitmap ^ input,
     // 2. 用 UTF8Encoding 解码 byte[]
     System::Text::Encoding^ utf8 = System::Text::Encoding::UTF8;
     res->labels->Add(utf8->GetString(bytes));
-=======
-    res->labels->Add(gcnew String(l.c_str()));
->>>>>>> acf25538c37aa835406a4d54cb2e40323cb93863
   }
 
   for (int i = 0; i < pre_res.mask.size(); i++) {

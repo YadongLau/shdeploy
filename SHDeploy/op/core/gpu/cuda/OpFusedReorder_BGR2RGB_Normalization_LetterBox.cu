@@ -5,8 +5,9 @@ namespace Op {
 
 __global__ void Fused_BHWCtoBCHW_BGR2RGBNormalization_Letterbox_Kernel(
     const uint8_t* src, float* dst, int batch, int src_height, int src_width,
-    int dst_height, int dst_width, float scale, float offset_x, float offset_y,
-    const float* means, const float* stds, uint8_t pad_value) {
+    int dst_height, int dst_width, float scale_eff, int left, int top,
+    int roi_width, int roi_height, const float* means, const float* stds,
+    uint8_t pad_value) {
   // use 2D grid and 2D block
   const int dst_x = blockIdx.x * blockDim.x + threadIdx.x;
   const int dst_y = blockIdx.y * blockDim.y + threadIdx.y;
@@ -28,20 +29,22 @@ __global__ void Fused_BHWCtoBCHW_BGR2RGBNormalization_Letterbox_Kernel(
 
   float src_val[3];  // temp value for rgb
 
-  if (dst_y < offset_y || dst_y >= (dst_height - offset_y) ||
-      dst_x < offset_x || dst_x >= (dst_width - offset_x)) {
+  if (dst_y < top || dst_y >= (top + roi_height) || dst_x < left ||
+      dst_x >= (left + roi_width)) {
 #pragma unroll
     for (int i = 0; i < 3; i++) {
       src_val[i] = static_cast<float>(pad_value);
     }
   } else {
     // calculate the source coordinate
-    const float src_x = (dst_x - offset_x) / scale;
-    const float src_y = (dst_y - offset_y) / scale;
+    const float src_x = ((dst_x - left) + 0.5f) / scale_eff - 0.5f;
+    const float src_y = ((dst_y - top) + 0.5f) / scale_eff - 0.5f;
 
     // bilinear interpolation
-    const int x1 = __float2int_rd(src_x);
-    const int y1 = __float2int_rd(src_y);
+    int x1 = __float2int_rd(src_x);
+    int y1 = __float2int_rd(src_y);
+    x1 = max(0, min(x1, src_width - 1));
+    y1 = max(0, min(y1, src_height - 1));
     const int x2 = min(x1 + 1, src_width - 1);
     const int y2 = min(y1 + 1, src_height - 1);
 
@@ -63,8 +66,6 @@ __global__ void Fused_BHWCtoBCHW_BGR2RGBNormalization_Letterbox_Kernel(
                    static_cast<float>(src[offset01 + c_bgr]) * w01 +
                    static_cast<float>(src[offset10 + c_bgr]) * w10 +
                    static_cast<float>(src[offset11 + c_bgr]) * w11;
-
-      src_val[c] = static_cast<float>(saturate_cast<uchar>(src_val[c]));
     }
   }
 
@@ -107,17 +108,24 @@ bool OpFusedReorderBGR2RGBNormalizationLetterBox_cuda(
   float scale_x = static_cast<float>(dst_width) / static_cast<float>(width);
   float scale_y = static_cast<float>(dst_height) / static_cast<float>(height);
   float scale = min(scale_x, scale_y);
-  float new_width = width * scale;
-  float new_height = height * scale;
-  float offset_x = (dst_width - new_width) / 2.f;
-  float offset_y = (dst_height - new_height) / 2.f;
+  int roi_width = static_cast<int>(::roundf(static_cast<float>(width) * scale));
+  int roi_height = static_cast<int>(::roundf(static_cast<float>(height) * scale));
+  float dw_total = static_cast<float>(dst_width - roi_width);
+  float dh_total = static_cast<float>(dst_height - roi_height);
+  float dw_half = dw_total * 0.5f;
+  float dh_half = dh_total * 0.5f;
+  int left = static_cast<int>(::roundf(dw_half - 0.1f));
+  int right = static_cast<int>(::roundf(dw_half + 0.1f));
+  int top = static_cast<int>(::roundf(dh_half - 0.1f));
+  int bottom = static_cast<int>(::roundf(dh_half + 0.1f));
+  float scale_eff = static_cast<float>(roi_width) / static_cast<float>(width);
   const uint8_t pad_value = param.pad_value;
   assert(input.Numele() == output.Numele());
   param.scale = 1.f / scale;
-  param.pad_left = offset_x;
-  param.pad_right = offset_x;
-  param.pad_top = offset_y;
-  param.pad_bottom = offset_y;
+  param.pad_left = left;
+  param.pad_right = right;
+  param.pad_top = top;
+  param.pad_bottom = bottom;
 
   const void* src_data = input.ExternData();
   void* dst_data = output.ExternData();
@@ -128,8 +136,9 @@ bool OpFusedReorderBGR2RGBNormalizationLetterBox_cuda(
   Fused_BHWCtoBCHW_BGR2RGBNormalization_Letterbox_Kernel<<<grid, block, 0,
                                                            stream>>>(
       static_cast<const uint8_t*>(src_data), static_cast<float*>(dst_data),
-      batch, height, width, dst_height, dst_width, scale, offset_x, offset_y,
-      (const float*)param.dev_means, (const float*)param.dev_stds, pad_value);
+      batch, height, width, dst_height, dst_width, scale_eff, left, top,
+      roi_width, roi_height, (const float*)param.dev_means,
+      (const float*)param.dev_stds, pad_value);
   output.SetLayout(LayoutType::BCHW);
 
   return true;
