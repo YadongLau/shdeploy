@@ -44,3 +44,4 @@ __pycache__/
 *.onnx
 *.txt
 *.yaml
+*.rc
